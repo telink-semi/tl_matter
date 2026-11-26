@@ -183,6 +183,7 @@ static void restore_all_irq_priorities(void)
     }
 }
 
+#if CONFIG_CHIP_XIP_JUMP_ACTION
 static void JumpWorkHandler(uintptr_t target_addr)
 {
     void *boot_app = (void *)target_addr;
