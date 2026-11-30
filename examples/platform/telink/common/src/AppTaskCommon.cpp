@@ -156,16 +156,36 @@ DeferredAttributePersistenceProvider gDeferredAttributePersister(gSimpleAttribut
 const struct device * matter_nvs_dev    = MATTER_NVS_PARTITION_DEVICE;
 
 #if CONFIG_CHIP_XIP_JUMP_ACTION
+#define PLIC_PRIO   (0xc4000000)
+#define PLIC_IRQS   (CONFIG_NUM_IRQS - CONFIG_2ND_LVL_ISR_TBL_OFFSET)
+
+static void restore_all_irq_priorities(void)
+{
+    int i;
+    volatile uint32_t *prio = (volatile uint32_t *)PLIC_PRIO;
+
+    for(i = 1; i < PLIC_IRQS; i++)
+    {
+        *prio = 1U;
+        prio++;
+    }
+}
+
 static void JumpWorkHandler(uintptr_t target_addr)
 {
     void *boot_app = (void *)target_addr;
     ChipLogProgress(DeviceLayer, 
         "Ready to jump to Zigbee, addr: 0x%lx", (unsigned long)target_addr);
 
+    restore_all_irq_priorities();
+    irq_lock();
+    reg_irq_src0 = 0;
+    reg_irq_src1 = 0;
+    core_interrupt_disable();
+
     /* Same chainload pattern MCUboot uses: lock interrupts and enter the
      * image's first instruction (a compressed jump to its startup code).
      */
-    irq_lock();
     clock_set_all_clock_to_default();
     wd_32k_feed();
     ((void (*)(void))boot_app)();
