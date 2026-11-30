@@ -68,6 +68,7 @@ extern "C" {
 #if CONFIG_CHIP_XIP_JUMP_ACTION
 #include <clock.h>
 #include <watchdog.h>
+#include <rf_common.h>
 #endif
 }
 
@@ -183,13 +184,21 @@ static void restore_all_irq_priorities(void)
     }
 }
 
-#if CONFIG_CHIP_XIP_JUMP_ACTION
 static void JumpWorkHandler(uintptr_t target_addr)
 {
     void *boot_app = (void *)target_addr;
     ChipLogProgress(DeviceLayer, 
         "Ready to jump to Zigbee, addr: 0x%lx", (unsigned long)target_addr);
 
+    /* Restore rf module state */
+    rf_set_tx_rx_off();
+    rf_set_tx_rx_off_auto_mode();
+    rf_clr_dig_logic_state();
+    rf_reset_register_value();
+    rf_dma_reset();
+    rf_clr_irq_status(FLD_RF_IRQ_ALL);
+
+    /* Restore irq priorities */
     restore_all_irq_priorities();
     irq_lock();
     reg_irq_src0 = 0;
