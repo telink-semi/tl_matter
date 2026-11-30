@@ -553,6 +553,61 @@ static void PowerOnNetworkCheck(void)
 }
 #endif
 
+#include <zephyr/random/random.h>
+
+#define USER_CONFIG_PARTITION user_config_partition
+#define USER_CONFIG_PARTITION_DEVICE FIXED_PARTITION_DEVICE(USER_CONFIG_PARTITION)
+#define USER_CONFIG_PARTITION_OFFSET FIXED_PARTITION_OFFSET(USER_CONFIG_PARTITION)
+#define USER_CONFIG_PARTITION_SIZE FIXED_PARTITION_SIZE(USER_CONFIG_PARTITION)
+const struct device * user_config_dev = USER_CONFIG_PARTITION_DEVICE;
+
+// 0s start boot, 0.1s start matter, 1.3s start scan, 5.5s start adv, 60s DnssTimer expired
+// 1s - 60s, step 500ms
+#define RAND_TIMER_MIN_MS  1000U
+#define RAND_TIMER_MAX_MS  60000U
+#define RAND_TIMER_STEP_MS 500U
+
+static k_timer sRandTimer;
+static struct k_work sRandSwitchWork;
+static uint32_t rand_ms = (RAND_TIMER_MIN_MS + 300);
+static uint32_t sTimerTriggerCount = 0;
+
+static void RandTimerHandler(void)
+{
+    uint32_t rand_idx;
+    const uint32_t total_steps = ((RAND_TIMER_MAX_MS - RAND_TIMER_MIN_MS) / RAND_TIMER_STEP_MS) + 1U;
+    rand_idx = sys_rand32_get() % total_steps;
+    rand_ms = RAND_TIMER_MIN_MS + rand_idx * RAND_TIMER_STEP_MS;
+    ChipLogProgress(DeviceLayer, "### Next random delay: %u ms", rand_ms);
+}
+
+static void RandSwitchWorkHandler(struct k_work *work)
+{
+    ChipLogProgress(DeviceLayer, "@@@ RandomTimer timeout, ready switch to Zigbee");
+    dual_mode_auto_switch(OPCODE_SWITCH_ZIGBEE);
+}
+
+static void RandTimerTimeoutCallback(k_timer * timer)
+{
+    if (!timer)
+    {
+        return;
+    }
+    k_work_submit(&sRandSwitchWork);
+}
+
+static void RandAutoSwitchStop(void)
+{
+    flash_read(user_config_dev, USER_CONFIG_PARTITION_OFFSET, &sTimerTriggerCount, sizeof(sTimerTriggerCount));
+    sTimerTriggerCount++;
+    flash_erase(user_config_dev, USER_CONFIG_PARTITION_OFFSET, 4096);
+    flash_write(user_config_dev, USER_CONFIG_PARTITION_OFFSET, &sTimerTriggerCount, sizeof(sTimerTriggerCount));
+
+    k_timer_stop(&sRandTimer);
+    k_work_cancel(&sRandSwitchWork);
+    ChipLogProgress(DeviceLayer, "$$$ Random auto-switch timer stopped, count=%u", sTimerTriggerCount);
+}
+
 CHIP_ERROR AppTaskCommon::StartApp(void)
 {
     CHIP_ERROR err = GetAppTask().Init();
@@ -589,6 +644,17 @@ CHIP_ERROR AppTaskCommon::StartApp(void)
         OtaConfirmNewImage();
     }
 #endif /* CONFIG_BOOTLOADER_MCUBOOT */
+
+    // Stop sRandTimer and cancel sRandSwitchWork
+    RandAutoSwitchStop();
+    // Init sRandTimer and sRandSwitchWork
+    k_work_init(&sRandSwitchWork, RandSwitchWorkHandler);
+    k_timer_init(&sRandTimer, &RandTimerTimeoutCallback, nullptr);
+
+    // Random schedule time
+    RandTimerHandler();
+    // sRandTimer starts counte
+    k_timer_start(&sRandTimer, K_MSEC(rand_ms), K_NO_WAIT); 
 
     while (true)
     {
