@@ -15,5 +15,9 @@
 #
 mainmenu "Matter Telink Contact Sensor Example Application"
 
+config CHIP_ENABLE_GROUPCAST
+	bool
+	default n
+
 rsource "../../../config/telink/chip-module/Kconfig.defaults"
 source "Kconfig.zephyr"
