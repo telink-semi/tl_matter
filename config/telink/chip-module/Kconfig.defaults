@@ -569,7 +569,7 @@ config MBEDTLS_PSA_CRYPTO_C
 config TELINK_TLX_SHA_HW_SLOTS
     int
     default 2 if BOARD_TL3218X_RETENTION
-    default 8 if SOC_RISCV_TELINK_TLX
+    default 8 if SOC_FAMILY_TELINK_TLX
 
 config TELINK_B9X_MBEDTLS_HW_ACCELERATION
 	bool "Use Telink B9x platform mbedtls HW acceleration"
