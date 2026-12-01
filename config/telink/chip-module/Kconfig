@@ -221,6 +221,7 @@ config CHIP_ENABLE_CONCURRENT_CONNECTION
 	default y if SOC_RISCV_TELINK_W91
 	default n
 	select IEEE802154_TLX_BLE_COEXIST if !SOC_RISCV_TELINK_W91
+	select IEEE802154_TL521X_BLE_COEXIST if SOC_RISCV_TELINK_TL521X
 	help
 	  Enable Matter concurrent connection support and BLE/Thread coexistence.
 
