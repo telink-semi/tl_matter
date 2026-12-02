@@ -101,3 +101,7 @@ partition limit.
 
 **Important Note**: TL7218X does NOT support dual_mode (Matter + Zigbee)
 configuration.
+
+> For the TL7218X ML7G / ML7M module boards (2 MB flash overlays and UART pin
+> differences), see
+> [examples/platform/telink/README.md](../../../platform/telink/README.md).
