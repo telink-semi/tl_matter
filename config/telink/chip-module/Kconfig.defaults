@@ -544,14 +544,11 @@ config MBEDTLS_PSA_CRYPTO_C
     bool "MBEDTLS_PSA_CRYPTO_C"
     default n
 
-<<<<<<< HEAD
-=======
 config TELINK_TLX_SHA_HW_SLOTS
     int
     default 2 if BOARD_TL3218X_RETENTION
     default 8 if SOC_FAMILY_TELINK_TLX
 
->>>>>>> fb6c8a5 ([Telink] Align TL521X Kconfig defaults with TLX family options (#115))
 config TELINK_B9X_MBEDTLS_HW_ACCELERATION
 	bool "Use Telink B9x platform mbedtls HW acceleration"
 	default y if SOC_RISCV_TELINK_B9X
