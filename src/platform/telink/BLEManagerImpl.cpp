@@ -317,6 +317,10 @@ CHIP_ERROR BLEManagerImpl::_Init()
         }
     }
 
+#if defined(CONFIG_BT_TLX)
+    tlx_bt_802154_dual_mode_start();
+#endif
+
 #if defined(CONFIG_CHIP_CONCURRENT_BLE_OFF_AFTER_COMMISSIONING)
     k_work_init_delayable(&sBleTeardownWork, HandleBleTeardownWork);
     /* Start the retry loop: the handler tears BLE down once Thread is
