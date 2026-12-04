@@ -254,3 +254,7 @@ build_tl7218x_concurrent_cs_ota_v1/zephyr/merged.bin          -> flash this
 build_tl7218x_concurrent_cs_ota_v2/zephyr/merged_dfu.lzma.bin -> DFU over BLE SMP
 build_tl7218x_concurrent_cs_ota_v2/zephyr/matter.ota          -> OTA upgrade
 ```
+
+> For the TL7218X ML7G / ML7M module boards (2 MB flash overlays and UART pin
+> differences), see
+> [examples/platform/telink/README.md](../../../platform/telink/README.md).
