@@ -187,7 +187,7 @@ static void restore_all_irq_priorities(void)
 static void JumpWorkHandler(uintptr_t target_addr)
 {
     void *boot_app = (void *)target_addr;
-    ChipLogProgress(DeviceLayer, 
+    ChipLogProgress(DeviceLayer,
         "Ready to jump to Zigbee, addr: 0x%lx", (unsigned long)target_addr);
 
     /* Restore rf module state */
@@ -223,7 +223,7 @@ static void SwitchToZigbeeImage(void)
     err = chip::DeviceLayer::ThreadStackMgr().SetThreadEnabled(false);
     if (err != CHIP_NO_ERROR)
     {
-        ChipLogError(DeviceLayer, 
+        ChipLogError(DeviceLayer,
             "SetThreadEnabled(false) fail: %" CHIP_ERROR_FORMAT, err.Format());
     }
     // Erase the necessary matter commissioning data
@@ -232,7 +232,7 @@ static void SwitchToZigbeeImage(void)
     app_start_addr = DT_FIXED_PARTITION_ADDR(DT_NODELABEL(slot0_zb_partition));
     if (app_start_addr == 0)
     {
-        ChipLogError(DeviceLayer, 
+        ChipLogError(DeviceLayer,
             "[BREAK] Invalid address 0x%lx", (unsigned long) app_start_addr);
         return;
     }
