@@ -429,3 +429,11 @@ config EXPOSE_CHIP_ID_VIA_BLE
 config DEFERRED_ATTR_STORAGE
 	bool "Defer the storage time of attributes"
 	default n
+
+config CHIP_XIP_JUMP_ACTION
+	bool "Enable XIP firmware jump between Matter and Zigbee"
+	default n
+	help
+	  Enable single-core dual-protocol runtime switching.
+	  Allows erasing Matter credentials and performing XIP image jump
+	  between Matter and Zigbee firmware on Telink platform.
