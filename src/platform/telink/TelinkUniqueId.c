@@ -5,8 +5,9 @@
  *
  * Device unique identifier for secure programming and for the chip ID
  * characteristic. The 16-byte value is composed from one of the eFuse
- * interfaces; which one is a build-time choice, see
- * config/telink/chip-module/Kconfig.
+ * interfaces; which one is a build-time choice made in the SoC Kconfig
+ * (soc/telink/common/Kconfig.telink_unique_id in tl_zephyr) so that MCUboot
+ * and the application read the same bytes from eFuse.
  */
 
 #include "TelinkUniqueId.h"
@@ -20,7 +21,7 @@
  *   TL321X / TL323X / TL521X         chip ID and IEEE address, declared in efuse.h
  *   B91, TL322X, TL721X, ...         neither
  *
- * Keep the list in sync with the Kconfig options below; the helper still
+ * Keep the list in sync with the Kconfig options; the helper still
  * compiles for the parts without an interface so that the source list in
  * BUILD.gn does not have to be conditional.
  */
@@ -42,9 +43,6 @@
 #error "The selected SoC has no eFuse IEEE address; use the chip ID source"
 #endif
 
-/* Both the drv_api_status_e of the TLX SDK and the B9x status use 0 for success. */
-#define TELINK_EFUSE_OK 0
-
 int telink_unique_id_get(uint8_t * out, size_t out_len)
 {
     if (out == NULL || out_len < TELINK_UNIQUE_ID_LEN)
@@ -61,13 +59,19 @@ int telink_unique_id_get(uint8_t * out, size_t out_len)
      * The TL323X eFuse chip ID area has no valid value, the address released
      * with the device is the only per-device identifier.
      */
-    if (efuse_get_ieee_addr(out) != TELINK_EFUSE_OK)
+    if (efuse_get_ieee_addr(out) != DRV_API_SUCCESS)
+    {
+        return -1;
+    }
+#elif defined(CONFIG_SOC_RISCV_TELINK_B92)
+    /* The B9x interface reports success with a non-zero return value. */
+    if (efuse_get_chip_id(out) == 0)
     {
         return -1;
     }
 #elif TELINK_UNIQUE_ID_HAS_CHIP_ID
     /* 16-byte eFuse chip ID area, used as is. */
-    if (efuse_get_chip_id(out) != TELINK_EFUSE_OK)
+    if (efuse_get_chip_id(out) != DRV_API_SUCCESS)
     {
         return -1;
     }

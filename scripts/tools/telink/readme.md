@@ -237,8 +237,9 @@ in the example above) and also supply:
 
 The value above is an **example only**: `--chip-id` takes the same 16 bytes
 that the firmware uses as the device unique identifier. Which bytes those are
-depends on `CONFIG_TELINK_UNIQUE_ID_SOURCE_*` in
-`config/telink/chip-module/Kconfig`:
+depends on the `TELINK_UNIQUE_ID_SOURCE` choice in the SoC Kconfig
+(`soc/telink/common/Kconfig.telink_unique_id` in tl_zephyr), which MCUboot
+uses as well when it prints the identifier on the console:
 
 | Source                            | 16 bytes                                          | Default    |
 | --------------------------------- | ------------------------------------------------- | ---------- |
