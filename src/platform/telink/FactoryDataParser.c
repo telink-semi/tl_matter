@@ -211,11 +211,11 @@ bool ParseFactoryData(uint8_t * buffer, uint16_t bufferSize, struct FactoryData 
 #include "TelinkUniqueId.h"
 
 #ifdef CONFIG_SECURE_PROGRAMMING
+#include <zephyr/drivers/flash.h>
+#include <zephyr/storage/flash_map.h>
 #if defined(CONFIG_SOC_RISCV_TELINK_TL323X) || defined(CONFIG_SOC_RISCV_TELINK_TL521X)
 #include "ske_basic.h"
 #include "ske_portable.h"
-#include <zephyr/drivers/flash.h>
-#include <zephyr/storage/flash_map.h>
 #else
 #include "aes.h"
 #endif
