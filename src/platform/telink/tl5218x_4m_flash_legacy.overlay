@@ -1,0 +1,94 @@
+/*
+ * TL5218x 4MB flash layout - legacy split (TLSR952x style)
+ *
+ * Based on tl5218x_4m_flash.overlay (identical to tl3238x_4m_flash.overlay);
+ * the image-0 sub-partitions now follow the sizes used by
+ * tlsr9528a_4m_flash.overlay:
+ *   matter 0x140000 (1.25 MB), zigbee 0x60000 (384 KB), trailer 0x5000 (20 KB)
+ *
+ * mcuboot keeps 0x16000, so image-0 still starts at 0x16000:
+ *   0x000000 mcuboot 0x16000
+ *   0x016000 image-0 0x1A5000
+ *            |- image-0-matter  0x140000  (0x016000-0x156000)
+ *            |- image-0-zb      0x060000  (0x156000-0x1B6000)
+ *            |- image-0-trailor 0x005000  (0x1B6000-0x1BB000)
+ *   0x1BB000 image-1 0x1A5000
+ *   0x360000 rfu     0x080000
+ *   0x3E0000 .. legacy tail unchanged (dual-mode flag stays at 0x3FA000)
+ */
+
+&flash {
+	reg = <0x20000000 0x400000>;
+
+	/delete-node/ partitions;
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			label = "mcuboot";
+			reg = <0x00000000 0x16000>;
+		};
+		slot0_partition: partition@16000 {
+			label = "image-0";
+			reg = <0x16000 0x1a5000>;
+		};
+		slot0_matter_partition: partition@16000_1 {
+			label = "image-0-matter";
+			reg = <0x16000 0x140000>; // 1280k, same as TLSR952x
+		};
+		slot0_zb_partition: partition@156000 {
+			label = "image-0-zb";
+			reg = <0x156000 0x60000>; // 384k, same as TLSR952x
+		};
+		slot0_trailor_partition: partition@1b6000 {
+			label = "image-0-trailor";
+			reg = <0x1b6000 0x5000>; // 20k
+		};
+		slot1_partition: partition@1bb000 {
+			label = "image-1";
+			reg = <0x1bb000 0x1a5000>; // same size as image-0
+		};
+		rfu_partition: partition@360000 {
+			label = "rfu";
+			reg = <0x360000 0x80000>; // pad up to the legacy tail at 0x3E0000
+		};
+		user_rfu_partition: partition@3e0000 {
+			label = "user_rfu";
+			reg = <0x3e0000 0x4000>;
+		};
+		storage_partition: partition@3e4000 {
+			label = "matter-nvs";
+			reg = <0x3e4000 0x8000>;
+		};
+		zigbee_nvs_partition: partition@3ec000 {
+			label = "zigbee-nvs";
+			reg = <0x3ec000 0xc000>;
+		};
+		secure_partition: partition@3f8000 {
+			label = "secure";
+			reg = <0x3f8000 0x1000>;
+		};
+		user_config_partition: partition@3f9000 {
+			label = "user_config";
+			reg = <0x3f9000 0x1000>;
+		};
+		dual_mode_partition: partition@3fa000 {
+			label = "dual-mode";
+			reg = <0x3fa000 0x2000>;
+		};
+		dac_keypair_partition: partition@3fc000 {
+			label = "dac-keypair";
+			reg = <0x3fc000 0x1000>;
+		};
+		factory_partition: partition@3fd000 {
+			label = "factory-data";
+			reg = <0x3fd000 0x1000>;
+		};
+		vendor_partition: partition@3fe000 {
+			label = "vendor-data";
+			reg = <0x3fe000 0x2000>;
+		};
+	};
+};
