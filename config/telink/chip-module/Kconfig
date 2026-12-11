@@ -421,6 +421,10 @@ config SECURE_PROGRAMMING_TEST_LOG
 	  Test-only: print the decrypted DAC private key on the console.
 	  Never enable this in production firmware.
 
+# The source of the 16-byte unique ID is selected in the SoC Kconfig
+# (soc/telink/common/Kconfig.telink_unique_id in tl_zephyr) so that MCUboot
+# and the application read the same bytes from eFuse.
+
 config EXPOSE_CHIP_ID_VIA_BLE
 	bool "Enable CHIP-ID via ble"
 	depends on BT
