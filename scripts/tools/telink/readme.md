@@ -235,10 +235,20 @@ in the example above) and also supply:
 --chip-id 00112233445566770000000000000000
 ```
 
-The chip ID above is an **example only**. Replace it with the target device's
-actual 8-byte IEEE address followed by eight zero bytes, encoded as 32 hex
-characters. Use a unique device-specific value and credentials for each device;
-secure generation supports only one device per invocation (`--count 1`).
+The value above is an **example only**: `--chip-id` takes the same 16 bytes
+that the firmware uses as the device unique identifier. Which bytes those are
+depends on `CONFIG_TELINK_UNIQUE_ID_SOURCE_*` in
+`config/telink/chip-module/Kconfig`:
+
+| Source                            | 16 bytes                                          | Default    |
+| --------------------------------- | ------------------------------------------------- | ---------- |
+| `TELINK_UNIQUE_ID_SOURCE_CHIP_ID` | eFuse chip ID (`efuse_get_chip_id()`)             | B92, TL521X |
+| `TELINK_UNIQUE_ID_SOURCE_IEEE_MAC`| 8-byte eFuse IEEE address + 8 zero bytes          | TL323X     |
+
+So on B92 and TL521X pass the 32 hex characters of the chip ID; on TL323X pass
+the 16 hex characters of the IEEE address followed by 16 zeros. Use a unique
+device-specific value and credentials for each device; secure generation
+supports only one device per invocation (`--count 1`).
 
 Program the two generated binary files into the corresponding flash partitions:
 

@@ -208,9 +208,10 @@ bool ParseFactoryData(uint8_t * buffer, uint16_t bufferSize, struct FactoryData 
     return res && zcbor_list_map_end_force_decode(states);
 }
 
+#include "TelinkUniqueId.h"
+
 #ifdef CONFIG_SECURE_PROGRAMMING
 #if defined(CONFIG_SOC_RISCV_TELINK_TL323X) || defined(CONFIG_SOC_RISCV_TELINK_TL521X)
-#include "efuse.h"
 #include "ske_basic.h"
 #include "ske_portable.h"
 #include <zephyr/drivers/flash.h>
@@ -222,8 +223,7 @@ bool ParseFactoryData(uint8_t * buffer, uint16_t bufferSize, struct FactoryData 
 bool LoadDACCertAndKey(uint8_t * base_buffer, struct FactoryData * factoryData)
 {
     size_t dac_priv_key_len;
-    uint8_t ieee_addr[8] = { 0 };
-    uint8_t chip_id[16]  = { 0 };
+    uint8_t chip_id[TELINK_UNIQUE_ID_LEN] = { 0 };
     /* get the dac key pair info form the flash directly*/
     uint8_t buffer[34]                 = { 0 };
     const struct device * mFlashDevice = DEVICE_DT_GET(DT_CHOSEN(zephyr_flash_controller));
@@ -241,33 +241,30 @@ bool LoadDACCertAndKey(uint8_t * base_buffer, struct FactoryData * factoryData)
     }
     factoryData->dac_priv_key.len = dac_priv_key_len;
 
-    if (efuse_get_ieee_addr(ieee_addr) == DRV_API_SUCCESS)
+    /* Unique ID: chip ID or IEEE address + zeros, selected by Kconfig. */
+    if (telink_unique_id_get(chip_id, sizeof(chip_id)) != 0)
     {
-        memcpy(chip_id, ieee_addr, 8);
+        LOG_ERR("Failed to get the device unique ID.");
+        return false;
+    }
 
 #if defined(CONFIG_SOC_RISCV_TELINK_TL323X) || defined(CONFIG_SOC_RISCV_TELINK_TL521X)
-        ske_dig_en();
-        aes_decryption_be(chip_id, buffer + 2, dac_key_decrypt);
-        aes_decryption_be(chip_id, buffer + 18, dac_key_decrypt + 16);
+    ske_dig_en();
+    aes_decryption_be(chip_id, buffer + 2, dac_key_decrypt);
+    aes_decryption_be(chip_id, buffer + 18, dac_key_decrypt + 16);
 #else
-        aes_decrypt(chip_id, buffer + 2, dac_key_decrypt);
-        aes_decrypt(chip_id, buffer + 18, dac_key_decrypt + 16);
+    aes_decrypt(chip_id, buffer + 2, dac_key_decrypt);
+    aes_decrypt(chip_id, buffer + 18, dac_key_decrypt + 16);
 #endif
 
 #ifdef CONFIG_SECURE_PROGRAMMING_TEST_LOG
-        LOG_HEXDUMP_ERR(dac_key_decrypt, sizeof(dac_key_decrypt), "SPTEST DAC PRIV KEY");
+    LOG_HEXDUMP_ERR(dac_key_decrypt, sizeof(dac_key_decrypt), "SPTEST DAC PRIV KEY");
 #endif
 
-        // LOG_INF("[LoadDACCertAndKey]DAC priv key decrypted, len=%u", dac_priv_key_len);
-        // LOG_HEXDUMP_INF(buffer + 2, dac_priv_key_len, "[LoadDACCertAndKey]Encrypted DAC PRIV KEY");
-        // LOG_HEXDUMP_INF(dac_key_decrypt, dac_priv_key_len, "[LoadDACCertAndKey]DAC PRIV KEY");
-        factoryData->dac_priv_key.data = dac_key_decrypt;
-    }
-    else
-    {
-        LOG_ERR("Failed to get chip ID.");
-        return false;
-    }
+    // LOG_INF("[LoadDACCertAndKey]DAC priv key decrypted, len=%u", dac_priv_key_len);
+    // LOG_HEXDUMP_INF(buffer + 2, dac_priv_key_len, "[LoadDACCertAndKey]Encrypted DAC PRIV KEY");
+    // LOG_HEXDUMP_INF(dac_key_decrypt, dac_priv_key_len, "[LoadDACCertAndKey]DAC PRIV KEY");
+    factoryData->dac_priv_key.data = dac_key_decrypt;
 
     size_t dac_cert_len = 0;
     if (flash_read(mFlashDevice, FIXED_PARTITION_OFFSET(dac_keypair_partition) + 100, buffer, 2) != 0)
