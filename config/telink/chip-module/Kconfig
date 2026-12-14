@@ -422,8 +422,9 @@ config SECURE_PROGRAMMING_TEST_LOG
 	  Never enable this in production firmware.
 
 # The source of the 16-byte unique ID is selected in the SoC Kconfig
-# (soc/telink/common/Kconfig.telink_unique_id in tl_zephyr) so that MCUboot
-# and the application read the same bytes from eFuse.
+# (soc/telink/common/Kconfig.telink in tl_zephyr) and read with
+# soc_telink_unique_id_get(), so that MCUboot and the application use the
+# same bytes from eFuse.
 
 config EXPOSE_CHIP_ID_VIA_BLE
 	bool "Enable CHIP-ID via ble"

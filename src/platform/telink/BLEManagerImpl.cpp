@@ -1502,7 +1502,7 @@ ssize_t BLEManagerImpl::HandleC3Read(struct bt_conn * conId, const struct bt_gat
 #endif
 
 #ifdef CONFIG_EXPOSE_CHIP_ID_VIA_BLE
-#include "TelinkUniqueId.h"
+#include <telink_unique_id.h>
 #include <zephyr/drivers/hwinfo.h>
 ssize_t BLEManagerImpl::HandleChipIDRead(struct bt_conn * conId, const struct bt_gatt_attr * attr, void * buf, uint16_t len,
                                          uint16_t offset)
@@ -1511,8 +1511,8 @@ ssize_t BLEManagerImpl::HandleChipIDRead(struct bt_conn * conId, const struct bt
 
     uint8_t chip_id[TELINK_UNIQUE_ID_LEN] = { 0 };
 
-    /* Same source as the secure programming path, see TelinkUniqueId.c. */
-    if (telink_unique_id_get(chip_id, sizeof(chip_id)) != 0)
+    /* Same source as the secure programming path, see telink_unique_id.h. */
+    if (soc_telink_unique_id_get(chip_id, sizeof(chip_id)) != 0)
     {
         ChipLogDetail(DeviceLayer, "Failed to get the device unique ID.");
         return 0;

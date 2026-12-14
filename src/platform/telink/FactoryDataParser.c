@@ -17,6 +17,7 @@
 
 #include "FactoryDataParser.h"
 
+#include <telink_unique_id.h>
 #include <zcbor_decode.h>
 #include <zephyr/logging/log.h>
 
@@ -208,8 +209,6 @@ bool ParseFactoryData(uint8_t * buffer, uint16_t bufferSize, struct FactoryData 
     return res && zcbor_list_map_end_force_decode(states);
 }
 
-#include "TelinkUniqueId.h"
-
 #ifdef CONFIG_SECURE_PROGRAMMING
 #include <zephyr/drivers/flash.h>
 #include <zephyr/storage/flash_map.h>
@@ -242,7 +241,7 @@ bool LoadDACCertAndKey(uint8_t * base_buffer, struct FactoryData * factoryData)
     factoryData->dac_priv_key.len = dac_priv_key_len;
 
     /* Unique ID: chip ID or IEEE address + zeros, selected by Kconfig. */
-    if (telink_unique_id_get(chip_id, sizeof(chip_id)) != 0)
+    if (soc_telink_unique_id_get(chip_id, sizeof(chip_id)) != 0)
     {
         LOG_ERR("Failed to get the device unique ID.");
         return false;
