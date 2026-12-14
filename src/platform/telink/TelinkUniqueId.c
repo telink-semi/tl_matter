@@ -6,7 +6,7 @@
  * Device unique identifier for secure programming and for the chip ID
  * characteristic. The 16-byte value is composed from one of the eFuse
  * interfaces; which one is a build-time choice made in the SoC Kconfig
- * (soc/telink/common/Kconfig.telink_unique_id in tl_zephyr) so that MCUboot
+ * (soc/telink/common/Kconfig.telink in tl_zephyr) so that MCUboot
  * and the application read the same bytes from eFuse.
  */
 

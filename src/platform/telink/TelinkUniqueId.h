@@ -20,7 +20,7 @@ extern "C" {
  * Fill @p out with the 16-byte device unique identifier.
  *
  * The source is selected at build time with the TELINK_UNIQUE_ID_SOURCE Kconfig
- * choice in the SoC Kconfig (soc/telink/common/Kconfig.telink_unique_id in
+ * choice in the SoC Kconfig (soc/telink/common/Kconfig.telink in
  * tl_zephyr), which MCUboot uses as well:
  *
  *   - CHIP_ID:  the 16 bytes stored in the eFuse chip ID area
