@@ -105,11 +105,13 @@ config TELINK_OTA_PARTITION_ADDR
 
 config CHIP_ROTATING_DEVICE_ID
 	bool "Generate rotating device ID"
-	default n
+	depends on CHIP_FACTORY_DATA
+	default y if CHIP_FACTORY_DATA
 	help
 	  Enables the rotating device identifier that provides a non-trackable
 	  identifier. The identifier is unique per device and rotates at pre-defined
-	  moments.
+	  moments. It requires factory data so that a per-device rd_uid is
+	  provisioned; without one the identifier cannot be generated.
 
 config CHIP_FACTORY_DATA
 	bool "Enable Factory Data support"

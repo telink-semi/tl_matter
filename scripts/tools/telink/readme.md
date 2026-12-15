@@ -221,6 +221,8 @@ with the following options:
 -   `CONFIG_CHIP_FACTORY_DATA=y`
 -   `CONFIG_SECURE_PROGRAMMING=y`
 -   `CONFIG_CHIP_FACTORY_DATA_BUILD=n`
+-   `CONFIG_CHIP_ROTATING_DEVICE_ID=y` (enabled by default when
+    `CONFIG_CHIP_FACTORY_DATA=y`; needs a per-device `rd_uid`)
 
 Do not use the build-time factory-data generator or merge its regular
 `factory_data.bin` into the secure firmware image. The secure factory-data
@@ -232,6 +234,7 @@ in the example above) and also supply:
 
 ```shell
 --secure-programming-verification \
+--enable-rotating-device-id \
 --chip-id 00112233445566770000000000000000
 ```
 
