@@ -295,10 +295,21 @@ endif()
 # ==============================================================================
 
 if (CONFIG_BOOTLOADER_MCUBOOT AND (CONFIG_SOC_RISCV_TELINK_B9X OR CONFIG_SOC_FAMILY_TELINK_TLX))
+    # MCUboot is a separate Zephyr build with its own Kconfig, so the
+    # application's unique ID source has to be forwarded explicitly.
+    # Otherwise the bootloader can print an identifier that differs from the
+    # one the application uses to decrypt the DAC private key.
+    set(UNIQUE_ID_SOURCE_ARG "")
+    if (CONFIG_TELINK_UNIQUE_ID_SOURCE_CHIP_ID)
+        set(UNIQUE_ID_SOURCE_ARG "-DCONFIG_TELINK_UNIQUE_ID_SOURCE_CHIP_ID=y")
+    elseif (CONFIG_TELINK_UNIQUE_ID_SOURCE_IEEE_MAC)
+        set(UNIQUE_ID_SOURCE_ARG "-DCONFIG_TELINK_UNIQUE_ID_SOURCE_IEEE_MAC=y")
+    endif()
+
     add_custom_target(build_mcuboot ALL
         COMMAND
         west build -b ${BASE_BOARD} -d build_mcuboot ${ZEPHYR_BASE}/../bootloader/mcuboot/boot/zephyr
-            -- -DCONFIG_MCUBOOT_START_OFFSET=${MCUBOOT_START_OFFSET_ARG} -DCONFIG_DUAL_MODE=${CONFIG_DUAL_MODE_ARG} -DOVERLAY_CONFIG=${GLOBAL_BOOT_CONF_OVERLAY_FILE} -DDTC_OVERLAY_FILE="${GLOBAL_BOOT_DTC_OVERLAY_FILE};${FLASH_DTC_OVERLAY_FILE};${USB_BOOT_DTC_OVERLAY_FILE};${MARS_BOOT_DTC_OVERLAY_FILE}"
+            -- -DCONFIG_MCUBOOT_START_OFFSET=${MCUBOOT_START_OFFSET_ARG} -DCONFIG_DUAL_MODE=${CONFIG_DUAL_MODE_ARG} ${UNIQUE_ID_SOURCE_ARG} -DOVERLAY_CONFIG=${GLOBAL_BOOT_CONF_OVERLAY_FILE} -DDTC_OVERLAY_FILE="${GLOBAL_BOOT_DTC_OVERLAY_FILE};${FLASH_DTC_OVERLAY_FILE};${USB_BOOT_DTC_OVERLAY_FILE};${MARS_BOOT_DTC_OVERLAY_FILE}"
         COMMAND
         dd if=${PROJECT_BINARY_DIR}/../modules/chip-module/build_mcuboot/zephyr/zephyr.bin of=${PROJECT_BINARY_DIR}/../modules/chip-module/build_mcuboot/zephyr/mcuboot_for_sign.bin bs=${BLOCK_SIZE} skip=${SKIP_BYTES_DECIMAL} conv=notrunc
         COMMAND
