@@ -761,15 +761,14 @@ def get_and_validate_args():
             log.error("--count cannot be greater than 1 when --secure-programming-verification is enabled.")
             sys.exit(1)
 
-    # Additional validation on chip-id format
+    # Additional validation on chip-id format. Both sources used by the
+    # firmware are valid values: the 16-byte eFuse chip ID and the 8-byte
+    # IEEE address padded with eight zero bytes, see readme.md.
     if args.chip_id:
         try:
             chip_id_bytes = bytes.fromhex(args.chip_id)
             if len(chip_id_bytes) != 16:
                 raise ValueError
-            if args.secure_programming_verification and chip_id_bytes[8:] != bytes(8):
-                log.error("--chip-id must be the 8-byte IEEE address followed by 8 zero bytes.")
-                sys.exit(1)
         except ValueError:
             log.error("--chip-id must be a valid 16-byte hex string (32 hex characters).")
             sys.exit(1)
