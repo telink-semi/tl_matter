@@ -41,6 +41,10 @@
 #include "Rpc.h"
 #endif
 
+#ifdef CONFIG_ZIGBEE_ENABLE
+extern "C" void zigbee_app_start(void);
+#endif /* CONFIG_ZIGBEE_ENABLE */
+
 LOG_MODULE_REGISTER(app, CONFIG_CHIP_APP_LOG_LEVEL);
 
 using namespace ::chip;
@@ -120,6 +124,13 @@ int main(void)
 #if defined(CONFIG_USB_DEVICE_STACK) && !defined(CONFIG_CHIP_PW_RPC)
     usb_enable(NULL);
 #endif /* CONFIG_USB_DEVICE_STACK */
+
+#ifdef CONFIG_ZIGBEE_ENABLE
+    /* Initialize the Zigbee SDK task queue and start the slot-driven pump
+     * before BLE/Thread bring-up, so the pump is ready when the BLE
+     * scheduler begins granting 802.15.4 windows. */
+    zigbee_app_start();
+#endif /* CONFIG_ZIGBEE_ENABLE */
 
     CHIP_ERROR err = CHIP_NO_ERROR;
 

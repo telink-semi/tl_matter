@@ -98,3 +98,30 @@ endif(CONFIG_CHIP_PW_RPC)
 if(CONFIG_BT_CHANNEL_SOUNDING)
   target_sources(app PRIVATE ${CHIP_ROOT}/src/platform/telink/CsReflector.cpp)
 endif()
+
+
+# Zigbee application layer (sampleLight), built as its own library because the
+# Zigbee SDK and the BLE SDK ship same-named headers.
+if(CONFIG_ZIGBEE_ENABLE)
+  zephyr_library()
+  target_link_libraries(app PRIVATE ${ZEPHYR_CURRENT_LIBRARY})
+
+  zephyr_library_sources(
+    src/zigbee/zb_light.c
+    src/zigbee/zb_callbacks.c
+    src/zigbee/zb_light_cfg.c
+  )
+
+  target_include_directories(${ZEPHYR_CURRENT_LIBRARY} BEFORE PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/zigbee/include
+  )
+
+  if(TARGET zigbee_sdk)
+    target_compile_definitions(zigbee_sdk INTERFACE ZB_ROUTER_ROLE=1)
+    target_link_libraries(${ZEPHYR_CURRENT_LIBRARY} PRIVATE zigbee_sdk)
+    get_target_property(ZIGBEE_SDK_INCLUDE_DIRS zigbee_sdk INTERFACE_INCLUDE_DIRECTORIES)
+    target_include_directories(${ZEPHYR_CURRENT_LIBRARY} BEFORE PRIVATE
+      ${ZIGBEE_SDK_INCLUDE_DIRS}
+    )
+  endif()
+endif()

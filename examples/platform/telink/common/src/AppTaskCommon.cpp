@@ -27,6 +27,8 @@
 #if CHIP_DEVICE_CONFIG_ENABLE_THREAD
 #include "ThreadUtil.h"
 #include <lib/support/ThreadOperationalDataset.h>
+#include <openthread/thread.h>
+#include <zephyr/net/openthread.h>
 #elif CHIP_DEVICE_CONFIG_ENABLE_WIFI
 #include <platform/Zephyr/InetUtils.h>
 #include <platform/telink/wifi/TelinkWiFiDriver.h>
@@ -93,6 +95,17 @@ bool sIsNetworkProvisioned  = false;
 bool sIsNetworkEnabled      = false;
 bool sIsNetworkAttached     = false;
 bool sHaveBLEConnections    = false;
+
+#if CONFIG_ZIGBEE_ENABLE
+static bool sZigbeeChannelConfigured = false;
+
+/* Implemented by the Zigbee application layer. The weak default keeps OT-only
+ * builds linkable until the Zigbee side provides the real implementation. */
+extern "C" __attribute__((weak)) void zigbee_start_on_channel(uint8_t channel)
+{
+    LOG_WRN("zigbee_start_on_channel not implemented, channel=%u", channel);
+}
+#endif
 
 #if defined(CONFIG_CHIP_CONCURRENT_MODE) && !defined(CONFIG_CHIP_CONCURRENT_BLE_IDLE) &&                                           \
     !defined(CONFIG_CHIP_CONCURRENT_BLE_OFF_AFTER_COMMISSIONING)
@@ -1249,6 +1262,24 @@ void AppTaskCommon::ChipEventHandler(const ChipDeviceEvent * event, intptr_t /* 
         sIsNetworkProvisioned = ConnectivityMgr().IsThreadProvisioned();
         sIsNetworkEnabled     = ConnectivityMgr().IsThreadEnabled();
         sIsNetworkAttached    = ConnectivityMgr().IsThreadAttached();
+
+#if CONFIG_ZIGBEE_ENABLE
+        if (sIsNetworkProvisioned && sIsNetworkEnabled && sIsNetworkAttached &&
+            !sZigbeeChannelConfigured) {
+            otInstance *inst = openthread_get_default_instance();
+
+            if (inst) {
+                uint8_t ch = otLinkGetChannel(inst);
+
+                if (ch >= 11 && ch <= 26) {
+                    sZigbeeChannelConfigured = true;
+                    zigbee_start_on_channel(ch);
+                } else {
+                    LOG_ERR("invalid Thread channel %u", ch);
+                }
+            }
+        }
+#endif
 #ifdef CONFIG_TFLM_FEATURE
         if (sIsNetworkProvisioned && sIsNetworkAttached)
         {
