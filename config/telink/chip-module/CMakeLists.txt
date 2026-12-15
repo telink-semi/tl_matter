@@ -294,18 +294,19 @@ endif()
 # Define 'build_mcuboot' target for building the MCUBoot bootloader
 # ==============================================================================
 
-if (CONFIG_BOOTLOADER_MCUBOOT AND (CONFIG_SOC_RISCV_TELINK_B9X OR CONFIG_SOC_FAMILY_TELINK_TLX))
-    # MCUboot is a separate Zephyr build with its own Kconfig, so the
-    # application's unique ID source has to be forwarded explicitly.
-    # Otherwise the bootloader can print an identifier that differs from the
-    # one the application uses to decrypt the DAC private key.
-    set(UNIQUE_ID_SOURCE_ARG "")
-    if (CONFIG_TELINK_UNIQUE_ID_SOURCE_CHIP_ID)
-        set(UNIQUE_ID_SOURCE_ARG "-DCONFIG_TELINK_UNIQUE_ID_SOURCE_CHIP_ID=y")
-    elseif (CONFIG_TELINK_UNIQUE_ID_SOURCE_IEEE_MAC)
-        set(UNIQUE_ID_SOURCE_ARG "-DCONFIG_TELINK_UNIQUE_ID_SOURCE_IEEE_MAC=y")
-    endif()
+# MCUboot is a separate Zephyr build with its own Kconfig, so the
+# application's unique ID source has to be forwarded explicitly. Otherwise
+# the bootloader can print an identifier that differs from the one the
+# application uses to decrypt the DAC private key. The variable stays empty
+# on SoCs without the Telink choice, so both build paths can use it.
+set(UNIQUE_ID_SOURCE_ARG "")
+if (CONFIG_TELINK_UNIQUE_ID_SOURCE_CHIP_ID)
+    set(UNIQUE_ID_SOURCE_ARG "-DCONFIG_TELINK_UNIQUE_ID_SOURCE_CHIP_ID=y")
+elseif (CONFIG_TELINK_UNIQUE_ID_SOURCE_IEEE_MAC)
+    set(UNIQUE_ID_SOURCE_ARG "-DCONFIG_TELINK_UNIQUE_ID_SOURCE_IEEE_MAC=y")
+endif()
 
+if (CONFIG_BOOTLOADER_MCUBOOT AND (CONFIG_SOC_RISCV_TELINK_B9X OR CONFIG_SOC_FAMILY_TELINK_TLX))
     add_custom_target(build_mcuboot ALL
         COMMAND
         west build -b ${BASE_BOARD} -d build_mcuboot ${ZEPHYR_BASE}/../bootloader/mcuboot/boot/zephyr
@@ -370,7 +371,7 @@ else()
     add_custom_target(build_mcuboot ALL
         COMMAND
         west build -b ${BASE_BOARD} -d build_mcuboot ${ZEPHYR_BASE}/../bootloader/mcuboot/boot/zephyr
-            -- -DOVERLAY_CONFIG=${GLOBAL_BOOT_CONF_OVERLAY_FILE} -DDTC_OVERLAY_FILE="${GLOBAL_BOOT_DTC_OVERLAY_FILE};${FLASH_DTC_OVERLAY_FILE};${USB_BOOT_DTC_OVERLAY_FILE};${MARS_BOOT_DTC_OVERLAY_FILE}"
+            -- -DOVERLAY_CONFIG=${GLOBAL_BOOT_CONF_OVERLAY_FILE} ${UNIQUE_ID_SOURCE_ARG} -DDTC_OVERLAY_FILE="${GLOBAL_BOOT_DTC_OVERLAY_FILE};${FLASH_DTC_OVERLAY_FILE};${USB_BOOT_DTC_OVERLAY_FILE};${MARS_BOOT_DTC_OVERLAY_FILE}"
         COMMAND
         cp ${PROJECT_BINARY_DIR}/../modules/chip-module/build_mcuboot/zephyr/zephyr.bin ${PROJECT_BINARY_DIR}/mcuboot.bin
     )
