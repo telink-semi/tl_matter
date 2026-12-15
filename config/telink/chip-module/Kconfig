@@ -105,11 +105,16 @@ config TELINK_OTA_PARTITION_ADDR
 
 config CHIP_ROTATING_DEVICE_ID
 	bool "Generate rotating device ID"
+	depends on CHIP_FACTORY_DATA
 	default n
 	help
 	  Enables the rotating device identifier that provides a non-trackable
 	  identifier. The identifier is unique per device and rotates at pre-defined
-	  moments.
+	  moments. It requires factory data so that a per-device rd_uid is
+	  provisioned; without one the identifier cannot be generated.
+	  Disabled by default: enable it only for builds whose factory data
+	  contains rd_uid (mfg_tool --enable-rotating-device-id). Enabling it
+	  without rd_uid makes BLE advertising fail.
 
 config CHIP_FACTORY_DATA
 	bool "Enable Factory Data support"

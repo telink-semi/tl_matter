@@ -265,6 +265,7 @@ class TelinkBuilder(Builder):
 
         if self.enable_factory_data:
             flags.append("-DCONFIG_CHIP_FACTORY_DATA=y -DCONFIG_CHIP_FACTORY_DATA_BUILD=y -DCONFIG_CHIP_FACTORY_DATA_MERGE_WITH_FIRMWARE=y")
+            flags.append("-DCONFIG_CHIP_ROTATING_DEVICE_ID=y")
 
         if self.enable_4mb_flash:
             flags.append("-DFLASH_SIZE=4m")

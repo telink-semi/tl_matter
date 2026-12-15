@@ -289,8 +289,11 @@ config CHIP_OTA_REQUESTOR_BUFFER_SIZE
 
 endif # CHIP_OTA_REQUESTOR
 
+# All Telink Matter bootloaders use ECDSA P-256 with root-ec-p256.pem
+# (config/telink/app/bootloader*.conf), so sign the application images
+# with the same key. A board or application can still override this.
 config MCUBOOT_SIGNATURE_KEY_FILE
-    default "bootloader/mcuboot/root-ec-p256.pem" if BOARD_TLSR9118BDK40D || BOARD_TLSR9118BDK40D_V1
+    default "bootloader/mcuboot/root-ec-p256.pem"
     depends on BOOTLOADER_MCUBOOT
 
 # In current config/zephyr/Kconfig

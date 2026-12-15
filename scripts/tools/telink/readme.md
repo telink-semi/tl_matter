@@ -56,6 +56,7 @@ python3 mfg_tool.py -v 0xFFF2 -p 0x8001 \
 --hw-ver 1 \
 --hw-ver-str "prerelase" \
 --pai \
+--enable-rotating-device-id \
 --key /path/to/connectedhomeip/credentials/test/attestation/Chip-Test-PAI-FFF2-8001-Key.pem \
 --cert /path/to/connectedhomeip/credentials/test/attestation/Chip-Test-PAI-FFF2-8001-Cert.pem \
 -cd /path/to/connectedhomeip/credentials/test/certification-declaration/Chip-Test-CD-FFF2-8001.der  \
@@ -75,6 +76,7 @@ python3 mfg_tool.py --count 5 -v 0xFFF2 -p 0x8001 \
 --hw-ver 1 \
 --hw-ver-str "prerelase" \
 --pai \
+--enable-rotating-device-id \
 --key /path/to/connectedhomeip/credentials/test/attestation/Chip-Test-PAI-FFF2-8001-Key.pem \
 --cert /path/to/connectedhomeip/credentials/test/attestation/Chip-Test-PAI-FFF2-8001-Cert.pem \
 -cd /path/to/connectedhomeip/credentials/test/certification-declaration/Chip-Test-CD-FFF2-8001.der  \
@@ -82,6 +84,13 @@ python3 mfg_tool.py --count 5 -v 0xFFF2 -p 0x8001 \
 --chip-tool-path /path/to/chip-tool \
 --chip-cert-path /path/to/chip-cert
 ```
+
+`--enable-rotating-device-id` writes a random per-device `rd_uid` to the
+factory data. It is required when the firmware is built with
+`CONFIG_CHIP_ROTATING_DEVICE_ID=y`: without `rd_uid`, BLE advertising setup
+fails and the device cannot be commissioned. If the production system must
+control the value, pass `--rd-id-uid <32 hex characters>`; a random value is
+generated only when `--rd-id-uid` is omitted.
 
 ## Output files and directory structure
 
@@ -221,6 +230,8 @@ with the following options:
 -   `CONFIG_CHIP_FACTORY_DATA=y`
 -   `CONFIG_SECURE_PROGRAMMING=y`
 -   `CONFIG_CHIP_FACTORY_DATA_BUILD=n`
+-   `CONFIG_CHIP_ROTATING_DEVICE_ID=y` (must be enabled explicitly; the
+    factory data then needs a per-device `rd_uid`)
 
 Do not use the build-time factory-data generator or merge its regular
 `factory_data.bin` into the secure firmware image. The secure factory-data
@@ -232,6 +243,7 @@ in the example above) and also supply:
 
 ```shell
 --secure-programming-verification \
+--enable-rotating-device-id \
 --chip-id 00112233445566770000000000000000
 ```
 
