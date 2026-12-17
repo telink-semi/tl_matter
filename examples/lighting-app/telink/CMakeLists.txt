@@ -114,7 +114,13 @@ if(CONFIG_ZIGBEE_ENABLE)
 
   target_include_directories(${ZEPHYR_CURRENT_LIBRARY} BEFORE PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/zigbee/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
   )
+
+  # The ZCL -> Matter bridge needs the CHIP headers, so build it as part of
+  # the app target instead of the Zigbee SDK library.
+  target_sources(app PRIVATE src/zigbee/zb_matter_bridge.cpp)
+  target_include_directories(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/zigbee/include)
 
   if(TARGET zigbee_sdk)
     target_compile_definitions(zigbee_sdk INTERFACE ZB_ROUTER_ROLE=1)

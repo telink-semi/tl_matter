@@ -11,6 +11,9 @@
 #ifndef APP_CFG_H
 #define APP_CFG_H
 
+#define ZCL_ON_OFF_SUPPORT      1
+#define ZCL_LEVEL_CTRL_SUPPORT  1
+
 #include "stack_cfg.h"
 
 typedef enum {

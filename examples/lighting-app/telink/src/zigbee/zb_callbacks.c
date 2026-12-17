@@ -4,6 +4,10 @@
  * Zephyr entry point for the Telink Zigbee SDK sampleLight application.
  */
 #include "zb_light.h"
+#include "zb_light_cfg.h"
+#include "zb_matter_bridge.h"
+
+#include <string.h>
 
 extern volatile bool g_zigbee_channel_ready;
 extern volatile u8 g_zigbee_channel;
@@ -180,6 +184,53 @@ void nwkStatusIndHandler(zdo_nwk_status_ind_t *pNwkStatusInd)
     }
 }
 
+/* Map a ZCL attribute write to the bridge event. The raw value is forwarded
+ * together with its cluster/attribute IDs and ZCL data type; the Matter task
+ * decodes it. */
+static void zb_matter_bridge_attr_write(zclIncoming_t *pInMsg, u16 clusterId, u16 attrId, u8 dataType, u8 *attrData)
+{
+    zb_matter_attr_event_t event = { 0 };
+    u16 valueLen = 0;
+
+    if (attrData == NULL) {
+        return;
+    }
+
+    valueLen = zcl_getAttrSize(dataType, attrData);
+    if ((valueLen == 0) || (valueLen > sizeof(event.value))) {
+        printf("zb->matter: drop attr 0x%04x type 0x%02x len %d\n",
+               attrId, dataType, valueLen);
+        return;
+    }
+
+    event.cluster_id = clusterId;
+    event.attr_id = attrId;
+    event.data_type = dataType;
+    event.value_len = (u8)valueLen;
+    memcpy(event.value, attrData, valueLen);
+
+    event.src_addr = pInMsg->addrInfo.srcAddr;
+    event.src_ep = pInMsg->addrInfo.srcEp;
+
+    (void)zb_matter_bridge_post_attr(&event);
+}
+
+/* Apply the local ZCL OnOff side effects shared by On/Off/Toggle and the
+ * Lighting-feature commands that end in an On state. */
+static void zb_light_onoff_set_local(zcl_onOffAttr_t *pOnOff, bool onOff)
+{
+    if (onOff) {
+        pOnOff->globalSceneControl = TRUE;
+        pOnOff->onOff = ZCL_ONOFF_STATUS_ON;
+        if (pOnOff->onTime == 0) {
+            pOnOff->offWaitTime = 0;
+        }
+    } else {
+        pOnOff->onOff = ZCL_ONOFF_STATUS_OFF;
+        pOnOff->onTime = 0;
+    }
+}
+
 static void zclReadRspCmd(zclIncoming_t *pInMsg)
 {
     zclReadRspCmd_t *pReadRspCmd = (zclReadRspCmd_t *)pInMsg->attrCmd;
@@ -200,6 +251,11 @@ static void zclWriteReqCmd(zclIncoming_t *pInMsg)
     zclWriteRec_t *attr = pWriteReqCmd->attrList;
 
     printf("zclWriteReqCmd: clusterId = %x, numAttr = %d\n", clusterId, numAttr);
+
+    for (u8 i = 0; i < numAttr; i++) {
+        zb_matter_bridge_attr_write(pInMsg, clusterId, attr[i].attrID,
+                                    attr[i].dataType, attr[i].attrData);
+    }
 }
 
 static void zclWriteRspCmd(zclIncoming_t *pInMsg)
@@ -291,7 +347,185 @@ void zclFoundationMsgHandler(zclIncoming_t *pInHdlrMsg)
 
 status_t zb_light_basic_cb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload)
 {
-    printf("zb_light_basic_cb: cmdId = %x\n", cmdId);
+    printf("zb_light_basic_cb: ep = %d, cmdId = %x\n", pAddrInfo->dstEp, cmdId);
 
     return ZCL_STA_UNSUP_CLUSTER_COMMAND;
+}
+
+status_t zb_light_onOff_cb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload)
+{
+    printf("zb_light_onOff_cb: ep = %d, cmdId = %x\n", pAddrInfo->dstEp, cmdId);
+
+    if (pAddrInfo->dstEp != ZB_LIGHT_ENDPOINT) {
+        return ZCL_STA_SUCCESS;
+    }
+
+    zcl_onOffAttr_t *pOnOff = &g_zcl_onOffAttrs;
+    zb_matter_onoff_cmd_event_t event = { 0 };
+    bool post = true;
+
+    event.cmd = cmdId;
+    event.src_addr = pAddrInfo->srcAddr;
+    event.src_ep = pAddrInfo->srcEp;
+
+    switch (cmdId) {
+        case ZCL_CMD_ONOFF_ON:
+            zb_light_onoff_set_local(pOnOff, TRUE);
+            break;
+
+        case ZCL_CMD_ONOFF_OFF:
+            zb_light_onoff_set_local(pOnOff, FALSE);
+            break;
+
+        case ZCL_CMD_ONOFF_TOGGLE:
+            zb_light_onoff_set_local(pOnOff, !pOnOff->onOff);
+            break;
+
+        case ZCL_CMD_ON_WITH_RECALL_GLOBAL_SCENE:
+            /* ZCL: only if GlobalSceneControl is FALSE; otherwise no effect. */
+            if (pOnOff->globalSceneControl) {
+                post = false;
+            } else {
+                zb_light_onoff_set_local(pOnOff, TRUE);
+            }
+            break;
+
+        case ZCL_CMD_ON_WITH_TIMED_OFF: {
+            zcl_onoff_onWithTimeOffCmd_t *pTimedOff = (zcl_onoff_onWithTimeOffCmd_t *)cmdPayload;
+            bool acceptOnlyWhenOn = pTimedOff->onOffCtrl.bits.acceptOnlyWhenOn;
+            bool wasOn = pOnOff->onOff;
+
+            event.accept_only_when_on = acceptOnlyWhenOn ? 1 : 0;
+            event.on_time = pTimedOff->onTime;
+            event.off_wait_time = pTimedOff->offWaitTime;
+
+            if (acceptOnlyWhenOn && !wasOn) {
+                post = false;
+                break;
+            }
+
+            if ((pOnOff->offWaitTime > 0) && !wasOn) {
+                if (pTimedOff->offWaitTime < pOnOff->offWaitTime) {
+                    pOnOff->offWaitTime = pTimedOff->offWaitTime;
+                }
+            } else {
+                if (pTimedOff->onTime > pOnOff->onTime) {
+                    pOnOff->onTime = pTimedOff->onTime;
+                }
+                pOnOff->offWaitTime = pTimedOff->offWaitTime;
+                zb_light_onoff_set_local(pOnOff, TRUE);
+            }
+            break;
+        }
+
+        case ZCL_CMD_OFF_WITH_EFFECT: {
+            zcl_onoff_offWithEffectCmd_t *pOffWithEffect =
+                (zcl_onoff_offWithEffectCmd_t *)cmdPayload;
+
+            /* Matter clears GlobalSceneControl here so a subsequent
+             * OnWithRecallGlobalScene is not a no-op. */
+            pOnOff->globalSceneControl = FALSE;
+            zb_light_onoff_set_local(pOnOff, FALSE);
+
+            event.effect_id = pOffWithEffect->effectId;
+            event.effect_variant = pOffWithEffect->effectVariant;
+            break;
+        }
+
+        default:
+            return ZCL_STA_UNSUP_CLUSTER_COMMAND;
+    }
+
+    if (post) {
+        (void)zb_matter_bridge_post_onoff_cmd(&event);
+    }
+
+    return ZCL_STA_SUCCESS;
+}
+
+status_t zb_light_level_cb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload)
+{
+    printf("zb_light_level_cb: ep = %d, cmdId = %x\n", pAddrInfo->dstEp, cmdId);
+
+    if (pAddrInfo->dstEp != ZB_LIGHT_ENDPOINT) {
+        return ZCL_STA_SUCCESS;
+    }
+
+    zcl_levelAttr_t *pLevel = &g_zcl_levelAttrs;
+    zcl_level_cmdPayload_t *pCmd = (zcl_level_cmdPayload_t *)cmdPayload;
+    bool withOnOff = (cmdId >= ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF) &&
+                     (cmdId <= ZCL_CMD_LEVEL_STOP_WITH_ON_OFF);
+    bool applyLevel = true;
+    u8 newLevel = pLevel->curLevel;
+    zb_matter_level_cmd_event_t event = { 0 };
+
+    switch (cmdId) {
+        case ZCL_CMD_LEVEL_MOVE_TO_LEVEL:
+        case ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF:
+            newLevel = pCmd->moveToLevel.level;
+            event.transition_time = pCmd->moveToLevel.transitionTime;
+            break;
+
+        case ZCL_CMD_LEVEL_MOVE:
+        case ZCL_CMD_LEVEL_MOVE_WITH_ON_OFF:
+            /* The bridge applies transitions immediately, so Move goes
+             * straight to the corresponding end stop. */
+            newLevel = (pCmd->move.moveMode == LEVEL_MOVE_UP) ? pLevel->maxLevel : pLevel->minLevel;
+            event.move_mode = pCmd->move.moveMode;
+            event.rate = pCmd->move.rate;
+            break;
+
+        case ZCL_CMD_LEVEL_STEP:
+        case ZCL_CMD_LEVEL_STEP_WITH_ON_OFF: {
+            u8 stepSize = pCmd->step.stepSize;
+
+            if (pCmd->step.stepMode == LEVEL_STEP_UP) {
+                newLevel = ((u16)pLevel->curLevel + stepSize > pLevel->maxLevel) ?
+                           pLevel->maxLevel : (u8)(pLevel->curLevel + stepSize);
+            } else {
+                newLevel = ((u16)pLevel->curLevel < (u16)pLevel->minLevel + stepSize) ?
+                           pLevel->minLevel : (u8)(pLevel->curLevel - stepSize);
+            }
+            event.step_mode = pCmd->step.stepMode;
+            event.step_size = stepSize;
+            event.transition_time = pCmd->step.transitionTime;
+            break;
+        }
+
+        case ZCL_CMD_LEVEL_STOP:
+        case ZCL_CMD_LEVEL_STOP_WITH_ON_OFF:
+            /* No local transition to stop, but Matter may still be running
+             * one, so it is forwarded below. */
+            applyLevel = false;
+            break;
+
+        default:
+            return ZCL_STA_UNSUP_CLUSTER_COMMAND;
+    }
+
+    if (applyLevel) {
+        if (newLevel < pLevel->minLevel) {
+            newLevel = pLevel->minLevel;
+        } else if (newLevel > pLevel->maxLevel) {
+            newLevel = pLevel->maxLevel;
+        }
+        pLevel->curLevel = newLevel;
+    }
+    pLevel->remainingTime = 0;
+
+    /* WithOnOff commands make Matter drive OnOff from the level result, so
+     * only the local ZCL attribute is mirrored here. StopWithOnOff leaves
+     * OnOff untouched. */
+    if (withOnOff && applyLevel) {
+        zb_light_onoff_set_local(&g_zcl_onOffAttrs, newLevel != pLevel->minLevel);
+    }
+
+    event.cmd = cmdId;
+    event.level = newLevel;
+    event.src_addr = pAddrInfo->srcAddr;
+    event.src_ep = pAddrInfo->srcEp;
+
+    (void)zb_matter_bridge_post_level_cmd(&event);
+
+    return ZCL_STA_SUCCESS;
 }

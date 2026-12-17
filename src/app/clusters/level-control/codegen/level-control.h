@@ -56,6 +56,31 @@ chip::Protocols::InteractionModel::Status
 MoveToLevel(chip::EndpointId endpointId,
             const chip::app::Clusters::LevelControl::Commands::MoveToLevel::DecodableType & commandData);
 
+chip::Protocols::InteractionModel::Status
+MoveToLevelWithOnOff(chip::EndpointId endpointId,
+                     const chip::app::Clusters::LevelControl::Commands::MoveToLevelWithOnOff::DecodableType & commandData);
+
+chip::Protocols::InteractionModel::Status
+Move(chip::EndpointId endpointId, const chip::app::Clusters::LevelControl::Commands::Move::DecodableType & commandData);
+
+chip::Protocols::InteractionModel::Status
+MoveWithOnOff(chip::EndpointId endpointId,
+              const chip::app::Clusters::LevelControl::Commands::MoveWithOnOff::DecodableType & commandData);
+
+chip::Protocols::InteractionModel::Status
+Step(chip::EndpointId endpointId, const chip::app::Clusters::LevelControl::Commands::Step::DecodableType & commandData);
+
+chip::Protocols::InteractionModel::Status
+StepWithOnOff(chip::EndpointId endpointId,
+              const chip::app::Clusters::LevelControl::Commands::StepWithOnOff::DecodableType & commandData);
+
+chip::Protocols::InteractionModel::Status
+Stop(chip::EndpointId endpointId, const chip::app::Clusters::LevelControl::Commands::Stop::DecodableType & commandData);
+
+chip::Protocols::InteractionModel::Status
+StopWithOnOff(chip::EndpointId endpointId,
+              const chip::app::Clusters::LevelControl::Commands::StopWithOnOff::DecodableType & commandData);
+
 #ifdef MATTER_DM_PLUGIN_SCENES_MANAGEMENT
 chip::scenes::SceneHandler * GetSceneHandler();
 #endif

@@ -16,7 +16,7 @@
 #endif
 
 #ifndef ZCL_BASIC_SW_BUILD_ID
-#define ZCL_BASIC_SW_BUILD_ID   {10,'0','1','2','2','0','5','2','0','1','7'}
+#define ZCL_BASIC_SW_BUILD_ID   {10,'0','1','2','2','0','5','2','0','2','6'}
 #endif
 
 const u16 inClusterList[] = {
@@ -25,6 +25,7 @@ const u16 inClusterList[] = {
     ZCL_CLUSTER_GEN_GROUPS,
     ZCL_CLUSTER_GEN_SCENES,
     ZCL_CLUSTER_GEN_ON_OFF,
+    ZCL_CLUSTER_GEN_LEVEL_CONTROL,
 };
 
 #define IN_CLUSTER_NUM      (sizeof(inClusterList) / sizeof(inClusterList[0]))
@@ -37,7 +38,7 @@ const u16 outClusterList[] = {
 
 const af_simple_descriptor_t g_simpleDesc = {
     .app_profile_id        = HA_PROFILE_ID,
-    .app_dev_id            = HA_DEV_ONOFF_LIGHT,
+    .app_dev_id            = HA_DEV_DIMMABLE_LIGHT,
     .endpoint              = ZB_LIGHT_ENDPOINT,
     .app_dev_ver           = 1,
     .app_in_cluster_count  = IN_CLUSTER_NUM,
@@ -112,18 +113,126 @@ const zclAttrInfo_t basic_attrs[] = {
         ZCL_ATTRID_BASIC_SW_BUILD_ID,
         ZCL_DATA_TYPE_CHAR_STR,
         ACCESS_CONTROL_READ,
-        (u8 *)g_zcl_basicAttrs.swBuildId,
+        (u8 *)g_zcl_basicAttrs.swBuildId
     },
     {
         ZCL_ATTRID_GLOBAL_CLUSTER_REVISION,
         ZCL_DATA_TYPE_UINT16,
         ACCESS_CONTROL_READ,
-        (u8 *)&zcl_attr_global_clusterRevision,
+        (u8 *)&zcl_attr_global_clusterRevision
+    },
+};
+
+/* On/Off */
+zcl_onOffAttr_t g_zcl_onOffAttrs = {
+    .onOff              = 0x00,
+    .globalSceneControl = 1,
+    .onTime             = 0x0000,
+    .offWaitTime        = 0x0000,
+    .startUpOnOff       = ZCL_START_UP_ONOFF_SET_ONOFF_TO_ON,
+};
+
+const zclAttrInfo_t onOff_attrTbl[] = {
+    {
+        ZCL_ATTRID_ONOFF,
+        ZCL_DATA_TYPE_BOOLEAN,
+        ACCESS_CONTROL_READ | ACCESS_CONTROL_REPORTABLE,
+        (u8*)&g_zcl_onOffAttrs.onOff
+    },
+    {
+        ZCL_ATTRID_GLOBAL_SCENE_CONTROL,
+        ZCL_DATA_TYPE_BOOLEAN,
+        ACCESS_CONTROL_READ,
+        (u8*)&g_zcl_onOffAttrs.globalSceneControl
+    },
+    {
+        ZCL_ATTRID_ON_TIME,
+        ZCL_DATA_TYPE_UINT16,
+        ACCESS_CONTROL_READ | ACCESS_CONTROL_WRITE,
+        (u8*)&g_zcl_onOffAttrs.onTime
+    },
+    {
+        ZCL_ATTRID_OFF_WAIT_TIME,
+        ZCL_DATA_TYPE_UINT16,
+        ACCESS_CONTROL_READ | ACCESS_CONTROL_WRITE,
+        (u8*)&g_zcl_onOffAttrs.offWaitTime
+    },
+    {
+        ZCL_ATTRID_START_UP_ONOFF,
+        ZCL_DATA_TYPE_ENUM8,
+        ACCESS_CONTROL_READ | ACCESS_CONTROL_WRITE,
+        (u8*)&g_zcl_onOffAttrs.startUpOnOff
+    },
+    {
+        ZCL_ATTRID_GLOBAL_CLUSTER_REVISION,
+        ZCL_DATA_TYPE_UINT16,
+        ACCESS_CONTROL_READ,
+        (u8 *)&zcl_attr_global_clusterRevision
+    },
+};
+
+/* Level */
+zcl_levelAttr_t g_zcl_levelAttrs = {
+    .curLevel            = ZCL_LEVEL_ATTR_MAX_LEVEL,
+    .remainingTime       = 0,
+    .options             = 0,
+    .minLevel            = ZCL_LEVEL_ATTR_MIN_LEVEL,
+    .maxLevel            = ZCL_LEVEL_ATTR_MAX_LEVEL,
+    .startUpCurrentLevel = ZCL_START_UP_CURRENT_LEVEL_TO_PREVIOUS,
+};
+
+const zclAttrInfo_t level_attrTbl[] = {
+    {
+        ZCL_ATTRID_LEVEL_CURRENT_LEVEL,
+        ZCL_DATA_TYPE_UINT8,
+        ACCESS_CONTROL_READ | ACCESS_CONTROL_REPORTABLE,
+        (u8*)&g_zcl_levelAttrs.curLevel
+    },
+    {
+        ZCL_ATTRID_LEVEL_REMAINING_TIME,
+        ZCL_DATA_TYPE_UINT16,
+        ACCESS_CONTROL_READ,
+        (u8*)&g_zcl_levelAttrs.remainingTime
+    },
+    {
+        ZCL_ATTRID_LEVEL_MIN_LEVEL,
+        ZCL_DATA_TYPE_UINT8,
+        ACCESS_CONTROL_READ,
+        (u8*)&g_zcl_levelAttrs.minLevel
+    },
+    {
+        ZCL_ATTRID_LEVEL_MAX_LEVEL,
+        ZCL_DATA_TYPE_UINT8,
+        ACCESS_CONTROL_READ,
+        (u8*)&g_zcl_levelAttrs.maxLevel
+    },
+    {
+        ZCL_ATTRID_LEVEL_OPTIONS,
+        ZCL_DATA_TYPE_BITMAP8,
+        ACCESS_CONTROL_READ | ACCESS_CONTROL_WRITE,
+        (u8*)&g_zcl_levelAttrs.options
+    },
+    {
+        ZCL_ATTRID_LEVEL_START_UP_CURRENT_LEVEL,
+        ZCL_DATA_TYPE_UINT8,
+        ACCESS_CONTROL_READ | ACCESS_CONTROL_WRITE,
+        (u8*)&g_zcl_levelAttrs.startUpCurrentLevel
+    },
+    {
+        ZCL_ATTRID_GLOBAL_CLUSTER_REVISION,
+        ZCL_DATA_TYPE_UINT16,
+        ACCESS_CONTROL_READ,
+        (u8 *)&zcl_attr_global_clusterRevision
     },
 };
 
 #define ZCL_BASIC_ATTR_NUM      (sizeof(basic_attrs) / sizeof(zclAttrInfo_t))
+#define ZCL_ONOFF_ATTR_NUM      (sizeof(onOff_attrTbl) / sizeof(zclAttrInfo_t))
+#define ZCL_LEVEL_ATTR_NUM      (sizeof(level_attrTbl) / sizeof(zclAttrInfo_t))
 
+/**
+ *  @brief Definition for simple light ZCL specific cluster
+ */
 const zcl_specClusterInfo_t g_clusterList[] = {
     {
         ZCL_CLUSTER_GEN_BASIC,
@@ -132,6 +241,22 @@ const zcl_specClusterInfo_t g_clusterList[] = {
         basic_attrs,
         zcl_basic_register,
         zb_light_basic_cb,
+    },
+    {
+        ZCL_CLUSTER_GEN_ON_OFF,
+        MANUFACTURER_CODE_NONE,
+        ZCL_ONOFF_ATTR_NUM,
+        onOff_attrTbl,
+        zcl_onOff_register,
+        zb_light_onOff_cb,
+    },
+    {
+        ZCL_CLUSTER_GEN_LEVEL_CONTROL,
+        MANUFACTURER_CODE_NONE,
+        ZCL_LEVEL_ATTR_NUM,
+        level_attrTbl,
+        zcl_level_register,
+        zb_light_level_cb,
     },
 };
 

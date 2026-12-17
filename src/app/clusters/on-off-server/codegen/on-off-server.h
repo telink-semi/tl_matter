@@ -23,6 +23,7 @@
 #include <app/clusters/scenes-server/SceneTable.h> //nogncheck
 #include <app/util/af-types.h>
 #include <app/util/basic-types.h>
+#include <lib/core/Optional.h>
 #include <platform/CHIPDeviceConfig.h>
 #include <protocols/interaction_model/StatusCode.h>
 
@@ -73,6 +74,16 @@ public:
 
     void cancelEndpointTimerCallback(chip::EndpointId endpoint);
 
+    /* In-process entry points used when the command does not come from a
+     * Matter command handler (e.g. protocol bridges). */
+    chip::Protocols::InteractionModel::Status
+    OffWithEffect(chip::EndpointId endpoint, chip::Optional<chip::FabricIndex> fabricIndex,
+                  const chip::app::Clusters::OnOff::Commands::OffWithEffect::DecodableType & commandData);
+    chip::Protocols::InteractionModel::Status
+    OnWithRecallGlobalScene(chip::EndpointId endpoint, chip::Optional<chip::FabricIndex> fabricIndex);
+    chip::Protocols::InteractionModel::Status
+    OnWithTimedOff(chip::EndpointId endpoint,
+                   const chip::app::Clusters::OnOff::Commands::OnWithTimedOff::DecodableType & commandData);
 private:
     /**********************************************************
      * Functions Definitions

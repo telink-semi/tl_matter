@@ -112,14 +112,14 @@ static EmberAfLevelControlState * getState(EndpointId endpoint);
 static Status moveToLevelHandler(EndpointId endpoint, CommandId commandId, uint8_t level,
                                  DataModel::Nullable<uint16_t> transitionTimeDs, chip::Optional<BitMask<OptionsBitmap>> optionsMask,
                                  chip::Optional<BitMask<OptionsBitmap>> optionsOverride, uint16_t storedLevel);
-static void moveHandler(CommandHandler * commandObj, const ConcreteCommandPath & commandPath, MoveModeEnum moveMode,
-                        DataModel::Nullable<uint8_t> rate, chip::Optional<BitMask<OptionsBitmap>> optionsMask,
-                        chip::Optional<BitMask<OptionsBitmap>> optionsOverride);
-static void stepHandler(CommandHandler * commandObj, const ConcreteCommandPath & commandPath, StepModeEnum stepMode,
-                        uint8_t stepSize, DataModel::Nullable<uint16_t> transitionTimeDs,
-                        chip::Optional<BitMask<OptionsBitmap>> optionsMask, chip::Optional<BitMask<OptionsBitmap>> optionsOverride);
-static void stopHandler(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
-                        chip::Optional<BitMask<OptionsBitmap>> optionsMask, chip::Optional<BitMask<OptionsBitmap>> optionsOverride);
+static Status moveHandler(EndpointId endpoint, CommandId commandId, MoveModeEnum moveMode,
+                          DataModel::Nullable<uint8_t> rate, chip::Optional<BitMask<OptionsBitmap>> optionsMask,
+                          chip::Optional<BitMask<OptionsBitmap>> optionsOverride);
+static Status stepHandler(EndpointId endpoint, CommandId commandId, StepModeEnum stepMode, uint8_t stepSize,
+                          DataModel::Nullable<uint16_t> transitionTimeDs, chip::Optional<BitMask<OptionsBitmap>> optionsMask,
+                          chip::Optional<BitMask<OptionsBitmap>> optionsOverride);
+static Status stopHandler(EndpointId endpoint, CommandId commandId, chip::Optional<BitMask<OptionsBitmap>> optionsMask,
+                          chip::Optional<BitMask<OptionsBitmap>> optionsOverride);
 
 static void setOnOffValue(EndpointId endpoint, bool onOff);
 static void writeRemainingTime(EndpointId endpoint, uint16_t remainingTimeMs, bool isNewTransition = false);
@@ -651,14 +651,6 @@ static bool shouldExecuteIfOff(EndpointId endpoint, CommandId commandId, chip::O
     return true;
 }
 
-bool emberAfLevelControlClusterMoveToLevelCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
-                                                   const Commands::MoveToLevel::DecodableType & commandData)
-{
-    MATTER_TRACE_SCOPE("MoveToLevel", "LevelControl");
-    commandObj->AddStatus(commandPath, LevelControlServer::MoveToLevel(commandPath.mEndpointId, commandData));
-    return true;
-}
-
 namespace LevelControlServer {
 
 Status MoveToLevel(EndpointId endpointId, const Commands::MoveToLevel::DecodableType & commandData)
@@ -684,23 +676,9 @@ Status MoveToLevel(EndpointId endpointId, const Commands::MoveToLevel::Decodable
                               INVALID_STORED_LEVEL); // Don't revert to the stored level
 }
 
-#ifdef MATTER_DM_PLUGIN_SCENES_MANAGEMENT
-chip::scenes::SceneHandler * GetSceneHandler()
+Status MoveToLevelWithOnOff(EndpointId endpointId,
+                            const Commands::MoveToLevelWithOnOff::DecodableType & commandData)
 {
-#if CHIP_CONFIG_SCENES_USE_DEFAULT_HANDLERS
-    return &sLevelControlSceneHandler;
-#else
-    return nullptr;
-#endif // CHIP_CONFIG_SCENES_USE_DEFAULT_HANDLERS
-}
-#endif // ifdef MATTER_DM_PLUGIN_SCENES_MANAGEMENT
-
-} // namespace LevelControlServer
-
-bool emberAfLevelControlClusterMoveToLevelWithOnOffCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
-                                                            const Commands::MoveToLevelWithOnOff::DecodableType & commandData)
-{
-    MATTER_TRACE_SCOPE("MoveToLevelWithOnOff", "LevelControl");
     auto & level           = commandData.level;
     auto & transitionTime  = commandData.transitionTime;
     auto & optionsMask     = commandData.optionsMask;
@@ -717,20 +695,13 @@ bool emberAfLevelControlClusterMoveToLevelWithOnOffCallback(CommandHandler * com
                         optionsMask.Raw(), optionsOverride.Raw());
     }
 
-    Status status =
-        moveToLevelHandler(commandPath.mEndpointId, Commands::MoveToLevelWithOnOff::Id, level, transitionTime,
-                           Optional<BitMask<OptionsBitmap>>(optionsMask), Optional<BitMask<OptionsBitmap>>(optionsOverride),
-                           INVALID_STORED_LEVEL); // Don't revert to the stored level
-
-    commandObj->AddStatus(commandPath, status);
-
-    return true;
+    return moveToLevelHandler(endpointId, Commands::MoveToLevelWithOnOff::Id, level, transitionTime,
+                              Optional<BitMask<OptionsBitmap>>(optionsMask), Optional<BitMask<OptionsBitmap>>(optionsOverride),
+                              INVALID_STORED_LEVEL); // Don't revert to the stored level
 }
 
-bool emberAfLevelControlClusterMoveCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
-                                            const Commands::Move::DecodableType & commandData)
+Status Move(EndpointId endpointId, const Commands::Move::DecodableType & commandData)
 {
-    MATTER_TRACE_SCOPE("Move", "LevelControl");
     auto & moveMode        = commandData.moveMode;
     auto & rate            = commandData.rate;
     auto & optionsMask     = commandData.optionsMask;
@@ -747,15 +718,12 @@ bool emberAfLevelControlClusterMoveCallback(CommandHandler * commandObj, const C
                         optionsOverride.Raw());
     }
 
-    moveHandler(commandObj, commandPath, moveMode, rate, Optional<BitMask<OptionsBitmap>>(optionsMask),
-                Optional<BitMask<OptionsBitmap>>(optionsOverride));
-    return true;
+    return moveHandler(endpointId, Commands::Move::Id, moveMode, rate,
+                       Optional<BitMask<OptionsBitmap>>(optionsMask), Optional<BitMask<OptionsBitmap>>(optionsOverride));
 }
 
-bool emberAfLevelControlClusterMoveWithOnOffCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
-                                                     const Commands::MoveWithOnOff::DecodableType & commandData)
+Status MoveWithOnOff(EndpointId endpointId, const Commands::MoveWithOnOff::DecodableType & commandData)
 {
-    MATTER_TRACE_SCOPE("MoveWithOnOff", "LevelControl");
     auto & moveMode        = commandData.moveMode;
     auto & rate            = commandData.rate;
     auto & optionsMask     = commandData.optionsMask;
@@ -772,15 +740,12 @@ bool emberAfLevelControlClusterMoveWithOnOffCallback(CommandHandler * commandObj
                         optionsMask.Raw(), optionsOverride.Raw());
     }
 
-    moveHandler(commandObj, commandPath, moveMode, rate, Optional<BitMask<OptionsBitmap>>(optionsMask),
-                Optional<BitMask<OptionsBitmap>>(optionsOverride));
-    return true;
+    return moveHandler(endpointId, Commands::MoveWithOnOff::Id, moveMode, rate,
+                       Optional<BitMask<OptionsBitmap>>(optionsMask), Optional<BitMask<OptionsBitmap>>(optionsOverride));
 }
 
-bool emberAfLevelControlClusterStepCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
-                                            const Commands::Step::DecodableType & commandData)
+Status Step(EndpointId endpointId, const Commands::Step::DecodableType & commandData)
 {
-    MATTER_TRACE_SCOPE("Step", "LevelControl");
     auto & stepMode        = commandData.stepMode;
     auto & stepSize        = commandData.stepSize;
     auto & transitionTime  = commandData.transitionTime;
@@ -798,15 +763,12 @@ bool emberAfLevelControlClusterStepCallback(CommandHandler * commandObj, const C
                         transitionTime.Value(), optionsMask.Raw(), optionsOverride.Raw());
     }
 
-    stepHandler(commandObj, commandPath, stepMode, stepSize, transitionTime, Optional<BitMask<OptionsBitmap>>(optionsMask),
-                Optional<BitMask<OptionsBitmap>>(optionsOverride));
-    return true;
+    return stepHandler(endpointId, Commands::Step::Id, stepMode, stepSize, transitionTime,
+                       Optional<BitMask<OptionsBitmap>>(optionsMask), Optional<BitMask<OptionsBitmap>>(optionsOverride));
 }
 
-bool emberAfLevelControlClusterStepWithOnOffCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
-                                                     const Commands::StepWithOnOff::DecodableType & commandData)
+Status StepWithOnOff(EndpointId endpointId, const Commands::StepWithOnOff::DecodableType & commandData)
 {
-    MATTER_TRACE_SCOPE("StepWithOnOff", "LevelControl");
     auto & stepMode        = commandData.stepMode;
     auto & stepSize        = commandData.stepSize;
     auto & transitionTime  = commandData.transitionTime;
@@ -824,8 +786,90 @@ bool emberAfLevelControlClusterStepWithOnOffCallback(CommandHandler * commandObj
                         transitionTime.Value(), optionsMask.Raw(), optionsOverride.Raw());
     }
 
-    stepHandler(commandObj, commandPath, stepMode, stepSize, transitionTime, Optional<BitMask<OptionsBitmap>>(optionsMask),
-                Optional<BitMask<OptionsBitmap>>(optionsOverride));
+    return stepHandler(endpointId, Commands::StepWithOnOff::Id, stepMode, stepSize, transitionTime,
+                       Optional<BitMask<OptionsBitmap>>(optionsMask), Optional<BitMask<OptionsBitmap>>(optionsOverride));
+}
+
+Status Stop(EndpointId endpointId, const Commands::Stop::DecodableType & commandData)
+{
+    auto & optionsMask     = commandData.optionsMask;
+    auto & optionsOverride = commandData.optionsOverride;
+
+    ChipLogProgress(Zcl, "%s STOP", "RX level-control:");
+
+    return stopHandler(endpointId, Commands::Stop::Id, Optional<BitMask<OptionsBitmap>>(optionsMask),
+                       Optional<BitMask<OptionsBitmap>>(optionsOverride));
+}
+
+Status StopWithOnOff(EndpointId endpointId, const Commands::StopWithOnOff::DecodableType & commandData)
+{
+    auto & optionsMask     = commandData.optionsMask;
+    auto & optionsOverride = commandData.optionsOverride;
+
+    ChipLogProgress(Zcl, "%s STOP_WITH_ON_OFF", "RX level-control:");
+
+    return stopHandler(endpointId, Commands::StopWithOnOff::Id, Optional<BitMask<OptionsBitmap>>(optionsMask),
+                       Optional<BitMask<OptionsBitmap>>(optionsOverride));
+}
+
+#ifdef MATTER_DM_PLUGIN_SCENES_MANAGEMENT
+chip::scenes::SceneHandler * GetSceneHandler()
+{
+#if CHIP_CONFIG_SCENES_USE_DEFAULT_HANDLERS
+    return &sLevelControlSceneHandler;
+#else
+    return nullptr;
+#endif // CHIP_CONFIG_SCENES_USE_DEFAULT_HANDLERS
+}
+#endif // ifdef MATTER_DM_PLUGIN_SCENES_MANAGEMENT
+
+} // namespace LevelControlServer
+
+bool emberAfLevelControlClusterMoveToLevelCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
+                                                   const Commands::MoveToLevel::DecodableType & commandData)
+{
+    MATTER_TRACE_SCOPE("MoveToLevel", "LevelControl");
+    commandObj->AddStatus(commandPath, LevelControlServer::MoveToLevel(commandPath.mEndpointId, commandData));
+    return true;
+}
+
+bool emberAfLevelControlClusterMoveToLevelWithOnOffCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
+                                                            const Commands::MoveToLevelWithOnOff::DecodableType & commandData)
+{
+    MATTER_TRACE_SCOPE("MoveToLevelWithOnOff", "LevelControl");
+    commandObj->AddStatus(commandPath, LevelControlServer::MoveToLevelWithOnOff(commandPath.mEndpointId, commandData));
+    return true;
+}
+
+bool emberAfLevelControlClusterMoveCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
+                                            const Commands::Move::DecodableType & commandData)
+{
+    MATTER_TRACE_SCOPE("Move", "LevelControl");
+    commandObj->AddStatus(commandPath, LevelControlServer::Move(commandPath.mEndpointId, commandData));
+    return true;
+}
+
+bool emberAfLevelControlClusterMoveWithOnOffCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
+                                                     const Commands::MoveWithOnOff::DecodableType & commandData)
+{
+    MATTER_TRACE_SCOPE("MoveWithOnOff", "LevelControl");
+    commandObj->AddStatus(commandPath, LevelControlServer::MoveWithOnOff(commandPath.mEndpointId, commandData));
+    return true;
+}
+
+bool emberAfLevelControlClusterStepCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
+                                            const Commands::Step::DecodableType & commandData)
+{
+    MATTER_TRACE_SCOPE("Step", "LevelControl");
+    commandObj->AddStatus(commandPath, LevelControlServer::Step(commandPath.mEndpointId, commandData));
+    return true;
+}
+
+bool emberAfLevelControlClusterStepWithOnOffCallback(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
+                                                     const Commands::StepWithOnOff::DecodableType & commandData)
+{
+    MATTER_TRACE_SCOPE("StepWithOnOff", "LevelControl");
+    commandObj->AddStatus(commandPath, LevelControlServer::StepWithOnOff(commandPath.mEndpointId, commandData));
     return true;
 }
 
@@ -833,12 +877,7 @@ bool emberAfLevelControlClusterStopCallback(CommandHandler * commandObj, const C
                                             const Commands::Stop::DecodableType & commandData)
 {
     MATTER_TRACE_SCOPE("Stop", "LevelControl");
-    auto & optionsMask     = commandData.optionsMask;
-    auto & optionsOverride = commandData.optionsOverride;
-
-    ChipLogProgress(Zcl, "%s STOP", "RX level-control:");
-    stopHandler(commandObj, commandPath, Optional<BitMask<OptionsBitmap>>(optionsMask),
-                Optional<BitMask<OptionsBitmap>>(optionsOverride));
+    commandObj->AddStatus(commandPath, LevelControlServer::Stop(commandPath.mEndpointId, commandData));
     return true;
 }
 
@@ -846,11 +885,7 @@ bool emberAfLevelControlClusterStopWithOnOffCallback(CommandHandler * commandObj
                                                      const Commands::StopWithOnOff::DecodableType & commandData)
 {
     MATTER_TRACE_SCOPE("StopWithOnOff", "LevelControl");
-    auto & optionsMask     = commandData.optionsMask;
-    auto & optionsOverride = commandData.optionsOverride;
-    ChipLogProgress(Zcl, "%s STOP_WITH_ON_OFF", "RX level-control:");
-    stopHandler(commandObj, commandPath, Optional<BitMask<OptionsBitmap>>(optionsMask),
-                Optional<BitMask<OptionsBitmap>>(optionsOverride));
+    commandObj->AddStatus(commandPath, LevelControlServer::StopWithOnOff(commandPath.mEndpointId, commandData));
     return true;
 }
 
@@ -1010,35 +1045,33 @@ static Status moveToLevelHandler(EndpointId endpoint, CommandId commandId, uint8
     return Status::Success;
 }
 
-static void moveHandler(CommandHandler * commandObj, const ConcreteCommandPath & commandPath, MoveModeEnum moveMode,
-                        DataModel::Nullable<uint8_t> rate, chip::Optional<BitMask<OptionsBitmap>> optionsMask,
-                        chip::Optional<BitMask<OptionsBitmap>> optionsOverride)
+static Status moveHandler(EndpointId endpoint, CommandId commandId, MoveModeEnum moveMode,
+                          DataModel::Nullable<uint8_t> rate, chip::Optional<BitMask<OptionsBitmap>> optionsMask,
+                          chip::Optional<BitMask<OptionsBitmap>> optionsOverride)
 {
     Status status;
     uint8_t difference;
     EmberAfLevelControlState * state;
     DataModel::Nullable<uint8_t> currentLevel;
 
-    EndpointId endpoint = commandPath.mEndpointId;
-    CommandId commandId = commandPath.mCommandId;
     // Validate the received rate and moveMode first.
     if (rate == static_cast<uint8_t>(0) || moveMode == MoveModeEnum::kUnknownEnumValue)
     {
         status = Status::InvalidCommand;
-        goto send_default_response;
+        return status;
     }
 
     state = getState(endpoint);
     if (state == nullptr)
     {
         status = Status::Failure;
-        goto send_default_response;
+        return status;
     }
 
     if (!shouldExecuteIfOff(endpoint, commandId, optionsMask, optionsOverride))
     {
         status = Status::Success;
-        goto send_default_response;
+        return status;
     }
 
     uint8_t eventDuration; // use this local var so state->eventDurationMs is only set once the command is validated.
@@ -1063,7 +1096,7 @@ static void moveHandler(CommandHandler * commandObj, const ConcreteCommandPath &
                 // For now Error out if DefaultMoveRate is equal to 0 as this is invalid
                 // until spec defines a behaviour.
                 status = Status::InvalidCommand;
-                goto send_default_response;
+                return status;
             }
             // Already checked that defaultMoveRate.Value() != 0.
             eventDuration = static_cast<uint8_t>(MILLISECOND_TICKS_PER_SECOND / defaultMoveRate.Value());
@@ -1089,7 +1122,7 @@ static void moveHandler(CommandHandler * commandObj, const ConcreteCommandPath &
     if (status != Status::Success)
     {
         ChipLogProgress(Zcl, "ERR: reading current level %x", to_underlying(status));
-        goto send_default_response;
+        return status;
     }
 
     if (currentLevel.IsNull())
@@ -1097,7 +1130,7 @@ static void moveHandler(CommandHandler * commandObj, const ConcreteCommandPath &
         ChipLogProgress(Zcl, "ERR: Current Level is null");
         status = Status::Failure;
 
-        goto send_default_response;
+        return status;
     }
 
     state->commandId = commandId;
@@ -1118,7 +1151,7 @@ static void moveHandler(CommandHandler * commandObj, const ConcreteCommandPath &
         break;
     default:
         status = Status::InvalidCommand;
-        goto send_default_response;
+        return status;
     }
 
     // If the level is decreasing, the On/Off attribute is left unchanged.  This
@@ -1134,7 +1167,7 @@ static void moveHandler(CommandHandler * commandObj, const ConcreteCommandPath &
         if (currentLevel.Value() == state->moveToLevel)
         {
             status = Status::Success;
-            goto send_default_response;
+            return status;
         }
     }
 
@@ -1149,40 +1182,36 @@ static void moveHandler(CommandHandler * commandObj, const ConcreteCommandPath &
     scheduleTimerCallbackMs(endpoint, computeCallbackWaitTimeMs(state->callbackSchedule, state->eventDurationMs));
     status = Status::Success;
 
-send_default_response:
-    commandObj->AddStatus(commandPath, status);
+    return status;
 }
 
-static void stepHandler(CommandHandler * commandObj, const ConcreteCommandPath & commandPath, StepModeEnum stepMode,
-                        uint8_t stepSize, DataModel::Nullable<uint16_t> transitionTimeDs,
-                        chip::Optional<BitMask<OptionsBitmap>> optionsMask, chip::Optional<BitMask<OptionsBitmap>> optionsOverride)
+static Status stepHandler(EndpointId endpoint, CommandId commandId, StepModeEnum stepMode, uint8_t stepSize,
+                          DataModel::Nullable<uint16_t> transitionTimeDs, chip::Optional<BitMask<OptionsBitmap>> optionsMask,
+                          chip::Optional<BitMask<OptionsBitmap>> optionsOverride)
 {
     Status status;
     EmberAfLevelControlState * state;
     DataModel::Nullable<uint8_t> currentLevel;
-
-    EndpointId endpoint    = commandPath.mEndpointId;
-    CommandId commandId    = commandPath.mCommandId;
     uint8_t actualStepSize = stepSize;
 
     // Validate the received stepSize and stepMode first.
     if (stepSize == 0 || stepMode == StepModeEnum::kUnknownEnumValue)
     {
         status = Status::InvalidCommand;
-        goto send_default_response;
+        return status;
     }
 
     state = getState(endpoint);
     if (state == nullptr)
     {
         status = Status::Failure;
-        goto send_default_response;
+        return status;
     }
 
     if (!shouldExecuteIfOff(endpoint, commandId, optionsMask, optionsOverride))
     {
         status = Status::Success;
-        goto send_default_response;
+        return status;
     }
 
     // Cancel any currently active command before fiddling with the state.
@@ -1192,7 +1221,7 @@ static void stepHandler(CommandHandler * commandObj, const ConcreteCommandPath &
     if (status != Status::Success)
     {
         ChipLogProgress(Zcl, "ERR: reading current level %x", to_underlying(status));
-        goto send_default_response;
+        return status;
     }
 
     if (currentLevel.IsNull())
@@ -1200,7 +1229,7 @@ static void stepHandler(CommandHandler * commandObj, const ConcreteCommandPath &
         ChipLogProgress(Zcl, "ERR: Current Level is null");
         status = Status::Failure;
 
-        goto send_default_response;
+        return status;
     }
 
     state->commandId = commandId;
@@ -1236,7 +1265,7 @@ static void stepHandler(CommandHandler * commandObj, const ConcreteCommandPath &
     default:
         // Should never happen as it is verified at function entry.
         status = Status::InvalidCommand;
-        goto send_default_response;
+        return status;
     }
 
     // If the level is decreasing, the On/Off attribute is left unchanged.  This
@@ -1252,7 +1281,7 @@ static void stepHandler(CommandHandler * commandObj, const ConcreteCommandPath &
         if (currentLevel.Value() == state->moveToLevel)
         {
             status = Status::Success;
-            goto send_default_response;
+            return status;
         }
     }
 
@@ -1296,27 +1325,24 @@ static void stepHandler(CommandHandler * commandObj, const ConcreteCommandPath &
     scheduleTimerCallbackMs(endpoint, computeCallbackWaitTimeMs(state->callbackSchedule, state->eventDurationMs));
     status = Status::Success;
 
-send_default_response:
-    commandObj->AddStatus(commandPath, status);
+    return status;
 }
 
-static void stopHandler(CommandHandler * commandObj, const ConcreteCommandPath & commandPath,
-                        chip::Optional<BitMask<OptionsBitmap>> optionsMask, chip::Optional<BitMask<OptionsBitmap>> optionsOverride)
+static Status stopHandler(EndpointId endpoint, CommandId commandId, chip::Optional<BitMask<OptionsBitmap>> optionsMask,
+                          chip::Optional<BitMask<OptionsBitmap>> optionsOverride)
 {
-    EndpointId endpoint              = commandPath.mEndpointId;
-    CommandId commandId              = commandPath.mCommandId;
     EmberAfLevelControlState * state = getState(endpoint);
     Status status                    = Status::Success;
 
     if (state == nullptr)
     {
         status = Status::Failure;
-        goto send_default_response;
+        return status;
     }
 
     if (!shouldExecuteIfOff(endpoint, commandId, optionsMask, optionsOverride))
     {
-        goto send_default_response;
+        return status;
     }
 
     // Cancel any currently active command.
@@ -1324,8 +1350,7 @@ static void stopHandler(CommandHandler * commandObj, const ConcreteCommandPath &
     SetCurrentLevelQuietReport(endpoint, state, state->quietCurrentLevel.value(), true /*isEndOfTransition*/);
     writeRemainingTime(endpoint, 0);
 
-send_default_response:
-    commandObj->AddStatus(commandPath, status);
+    return status;
 }
 
 // Follows 07-5123-04 (ZigBee Cluster Library doc), section 3.10.2.1.1.

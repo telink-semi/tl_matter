@@ -20,6 +20,8 @@ void nwkStatusIndHandler(zdo_nwk_status_ind_t *pNwkStatusInd);
 void zclFoundationMsgHandler(zclIncoming_t *pInHdlrMsg);
 
 status_t zb_light_basic_cb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload);
+status_t zb_light_onOff_cb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload);
+status_t zb_light_level_cb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload);
 
 /* Set by the Matter/Thread side after it has picked the fixed channel. */
 extern volatile bool g_zigbee_channel_ready;

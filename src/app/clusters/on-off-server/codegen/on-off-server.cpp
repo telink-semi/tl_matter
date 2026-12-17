@@ -394,10 +394,17 @@ bool OnOffServer::offWithEffectCommand(app::CommandHandler * commandObj, const a
                                        const Commands::OffWithEffect::DecodableType & commandData)
 {
     MATTER_TRACE_SCOPE("offWithEffectCommand", "OnOff");
-    auto effectId             = commandData.effectIdentifier;
-    auto effectVariant        = commandData.effectVariant;
-    chip::EndpointId endpoint = commandPath.mEndpointId;
-    Status status             = Status::Success;
+    commandObj->AddStatus(
+        commandPath, OffWithEffect(commandPath.mEndpointId, MakeOptional(commandObj->GetAccessingFabricIndex()), commandData));
+    return true;
+}
+
+Status OnOffServer::OffWithEffect(chip::EndpointId endpoint, chip::Optional<chip::FabricIndex> fabricIndex,
+                                  const Commands::OffWithEffect::DecodableType & commandData)
+{
+    auto effectId      = commandData.effectIdentifier;
+    auto effectVariant = commandData.effectVariant;
+    Status status      = Status::Success;
 
     if (effectId != EffectIdentifierEnum::kUnknownEnumValue)
     {
@@ -424,8 +431,7 @@ bool OnOffServer::offWithEffectCommand(app::CommandHandler * commandObj, const a
 
     if (status != Status::Success)
     {
-        commandObj->AddStatus(commandPath, status);
-        return true;
+        return status;
     }
 
     if (SupportsLightingApplications(endpoint))
@@ -438,7 +444,10 @@ bool OnOffServer::offWithEffectCommand(app::CommandHandler * commandObj, const a
 
         if (globalSceneControl)
         {
-            Internal::Scenes::Store(commandObj->GetAccessingFabricIndex(), endpoint);
+            if (fabricIndex.HasValue())
+            {
+                Internal::Scenes::Store(fabricIndex.Value(), endpoint);
+            }
             OnOff::Attributes::GlobalSceneControl::Set(endpoint, false);
         }
 
@@ -463,19 +472,22 @@ bool OnOffServer::offWithEffectCommand(app::CommandHandler * commandObj, const a
         status = Status::UnsupportedCommand;
     }
 
-    commandObj->AddStatus(commandPath, status);
-    return true;
+    return status;
 }
 
 bool OnOffServer::OnWithRecallGlobalSceneCommand(app::CommandHandler * commandObj, const app::ConcreteCommandPath & commandPath)
 {
     MATTER_TRACE_SCOPE("OnWithRecallGlobalSceneCommand", "OnOff");
-    chip::EndpointId endpoint = commandPath.mEndpointId;
+    commandObj->AddStatus(
+        commandPath, OnWithRecallGlobalScene(commandPath.mEndpointId, MakeOptional(commandObj->GetAccessingFabricIndex())));
+    return true;
+}
 
+Status OnOffServer::OnWithRecallGlobalScene(chip::EndpointId endpoint, chip::Optional<chip::FabricIndex> fabricIndex)
+{
     if (!SupportsLightingApplications(endpoint))
     {
-        commandObj->AddStatus(commandPath, Status::UnsupportedCommand);
-        return true;
+        return Status::UnsupportedCommand;
     }
 
     bool globalSceneControl = false;
@@ -483,17 +495,18 @@ bool OnOffServer::OnWithRecallGlobalSceneCommand(app::CommandHandler * commandOb
 
     if (globalSceneControl)
     {
-        commandObj->AddStatus(commandPath, Status::Success);
-        return true;
+        return Status::Success;
     }
 
-    Internal::Scenes::Recall(commandObj->GetAccessingFabricIndex(), endpoint);
+    if (fabricIndex.HasValue())
+    {
+        Internal::Scenes::Recall(fabricIndex.Value(), endpoint);
+    }
 
     OnOff::Attributes::GlobalSceneControl::Set(endpoint, true);
     setOnOffValue(endpoint, Commands::On::Id, false);
 
-    commandObj->AddStatus(commandPath, Status::Success);
-    return true;
+    return Status::Success;
 }
 
 uint32_t OnOffServer::calculateNextWaitTimeMS()
@@ -520,26 +533,29 @@ bool OnOffServer::OnWithTimedOffCommand(app::CommandHandler * commandObj, const 
                                         const Commands::OnWithTimedOff::DecodableType & commandData)
 {
     MATTER_TRACE_SCOPE("OnWithTimedOffCommand", "OnOff");
+    commandObj->AddStatus(commandPath, OnWithTimedOff(commandPath.mEndpointId, commandData));
+    return true;
+}
+
+Status OnOffServer::OnWithTimedOff(chip::EndpointId endpoint, const Commands::OnWithTimedOff::DecodableType & commandData)
+{
     BitFlags<OnOffControlBitmap> onOffControl = commandData.onOffControl;
     uint16_t onTime                           = commandData.onTime;
     uint16_t offWaitTime                      = commandData.offWaitTime;
-    Status status                             = Status::Success;
-    chip::EndpointId endpoint                 = commandPath.mEndpointId;
     bool isOn                                 = false;
     uint16_t currentOffWaitTime               = MAX_ON_OFF_TIME_VALUE;
     uint16_t currentOnTime                    = 0;
 
     EmberEventControl * event = configureEventControl(endpoint);
-    VerifyOrExit(event != nullptr, status = Status::UnsupportedEndpoint);
-    VerifyOrExit(SupportsLightingApplications(endpoint), status = Status::UnsupportedCommand);
+    VerifyOrReturnError(event != nullptr, Status::UnsupportedEndpoint);
+    VerifyOrReturnError(SupportsLightingApplications(endpoint), Status::UnsupportedCommand);
 
     OnOff::Attributes::OnOff::Get(endpoint, &isOn);
 
     // OnOff is off and the commands is only accepted if on
     if (onOffControl.Has(OnOffControlBitmap::kAcceptOnlyWhenOn) && !isOn)
     {
-        commandObj->AddStatus(commandPath, Status::Success);
-        return true;
+        return Status::Success;
     }
 
     OnOff::Attributes::OffWaitTime::Get(endpoint, &currentOffWaitTime);
@@ -572,9 +588,7 @@ bool OnOffServer::OnWithTimedOffCommand(app::CommandHandler * commandObj, const 
         scheduleTimerCallbackMs(configureEventControl(endpoint), ON_OFF_UPDATE_TIME_MS.count());
     }
 
-exit:
-    commandObj->AddStatus(commandPath, status);
-    return true;
+    return Status::Success;
 }
 
 /**
