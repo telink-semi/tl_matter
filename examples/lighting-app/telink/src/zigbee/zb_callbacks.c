@@ -231,6 +231,34 @@ static void zb_light_onoff_set_local(zcl_onOffAttr_t *pOnOff, bool onOff)
     }
 }
 
+/* Matter -> Zigbee attribute sync. Only the ZCL attribute state is updated;
+ * the light itself is already driven by the Matter side. */
+void zb_matter_bridge_on_matter_attr_changed(uint16_t cluster_id, uint16_t attr_id, uint8_t data_type,
+                                             const uint8_t *value, uint16_t value_len)
+{
+    zclAttrInfo_t *attr = zcl_findAttribute(ZB_LIGHT_ENDPOINT, cluster_id, attr_id);
+    u8 typeLen = zcl_getDataTypeLen(data_type);
+
+    /* Fixed-size scalar types only; variable-length types are not bridged. */
+    if ((attr == NULL) || (attr->data == NULL) || (typeLen == 0) || (value_len != typeLen)) {
+        return;
+    }
+
+    if (attr->type != data_type) {
+        printf("matter->zb: cluster %04x attr %04x type mismatch (matter %02x, zcl %02x)\n",
+               cluster_id, attr_id, data_type, attr->type);
+        return;
+    }
+
+    if (memcmp(attr->data, value, value_len) == 0) {
+        /* Already in sync, e.g. the echo of a Zigbee-originated change. */
+        return;
+    }
+
+    memcpy(attr->data, value, value_len);
+    printf("matter->zb: cluster %04x attr %04x updated\n", cluster_id, attr_id);
+}
+
 static void zclReadRspCmd(zclIncoming_t *pInMsg)
 {
     zclReadRspCmd_t *pReadRspCmd = (zclReadRspCmd_t *)pInMsg->attrCmd;

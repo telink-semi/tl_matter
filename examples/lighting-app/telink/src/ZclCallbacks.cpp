@@ -25,6 +25,10 @@
 #include <app/ConcreteAttributePath.h>
 #include <lib/support/logging/CHIPLogging.h>
 
+#if defined(CONFIG_ZIGBEE_ENABLE)
+#include "zb_matter_bridge.h"
+#endif
+
 LOG_MODULE_DECLARE(app, CONFIG_CHIP_APP_LOG_LEVEL);
 
 using namespace chip;
@@ -37,6 +41,13 @@ void MatterPostAttributeChangeCallback(const chip::app::ConcreteAttributePath & 
     static XyColor_t xy;
     ClusterId clusterId     = attributePath.mClusterId;
     AttributeId attributeId = attributePath.mAttributeId;
+
+#if defined(CONFIG_ZIGBEE_ENABLE)
+    /* Mirror every Matter attribute change into the local Zigbee ZCL attribute
+     * table (OnOff, GlobalSceneControl, StartUpOnOff, CurrentLevel, ...). The
+     * Zigbee side compares values, so bridge-originated echoes are ignored. */
+    zb_matter_bridge_on_matter_attr_changed(clusterId, attributeId, type, value, size);
+#endif
 
     if (clusterId == OnOff::Id && attributeId == OnOff::Attributes::OnOff::Id)
     {

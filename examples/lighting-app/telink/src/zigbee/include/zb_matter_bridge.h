@@ -24,7 +24,7 @@ extern "C" {
 typedef struct {
     uint16_t cluster_id;
     uint16_t attr_id;
-    uint8_t data_type; /* zb_matter_zcl_type_t */
+    uint8_t data_type; /* ZCL data type ID (same values as Matter attribute types) */
     uint8_t value_len;
     uint8_t value[ZB_MATTER_ATTR_VALUE_MAX]; /* little-endian raw ZCL value */
     uint16_t src_addr;
@@ -85,6 +85,22 @@ typedef struct {
  * Safe to call from the Zigbee task. Returns 0 on success, -1 otherwise.
  */
 int zb_matter_bridge_post_level_cmd(const zb_matter_level_cmd_event_t *event);
+
+/*
+ * Matter -> Zigbee attribute sync.
+ *
+ * Called from the Matter task (e.g. MatterPostAttributeChangeCallback) when a
+ * Matter attribute changed, including changes caused by a Matter controller or
+ * by another cluster server (e.g. LevelControl driving OnOff).
+ *
+ * The matching ZCL attribute is updated in place when the cluster/attribute
+ * exists on the Zigbee endpoint and both sides use the same fixed-size scalar
+ * type, so a Zigbee coordinator reads the same state. This covers OnOff,
+ * GlobalSceneControl, OnTime/OffWaitTime, StartUpOnOff, CurrentLevel,
+ * StartUpCurrentLevel and the other OnOff/LevelControl attributes.
+ */
+void zb_matter_bridge_on_matter_attr_changed(uint16_t cluster_id, uint16_t attr_id, uint8_t data_type,
+                                             const uint8_t *value, uint16_t value_len);
 
 #ifdef __cplusplus
 }
