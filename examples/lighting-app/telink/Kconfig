@@ -19,5 +19,22 @@ config CHIP_ENABLE_GROUPCAST
         bool
         default y
 
+config APP_MUSIC_LIGHT
+        bool "Enable music rhythm light demo"
+        default n
+        help
+          Sample the microphone from the audio ADC (16 bit, 16 kHz),
+          average the amplitude of every 16 ms block of samples and drive the
+          PWM0 channels so the light follows the music. Each press of the
+          application button toggles between the music rhythm mode and the
+          matter cluster driven mode.
+
+config ENABLE_MIC_TO_SDM_LOOPBACK
+        bool "Enable microphone to SDM loopback test"
+        depends on APP_MUSIC_LIGHT
+        default n
+        help
+          Route microphone ADC PCM data to SDM output for audio loopback verification.
+
 rsource "../../../config/telink/chip-module/Kconfig.defaults"
 source "Kconfig.zephyr"

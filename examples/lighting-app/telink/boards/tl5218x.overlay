@@ -1,0 +1,30 @@
+/ {
+	pwm_pool {
+		compatible = "pwm-leds";
+		out {
+			pwms = <&pwm0 2 PWM_MSEC(20) PWM_POLARITY_NORMAL>,
+					<&pwm0 0 PWM_MSEC(20) PWM_POLARITY_NORMAL>,
+					<&pwm0 1 PWM_MSEC(20) PWM_POLARITY_NORMAL>,
+					<&pwm0 2 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+		};
+	};
+};
+
+&pwm0 {
+	/* On board RGB LEDs */
+	pinctrl-ch0 = <&pwm_ch0_pa3_default>;
+	pinctrl-ch1 = <&pwm_ch1_pa2_default>;
+	pinctrl-ch2 = <&pwm_ch2_pa4_default>;
+};
+
+&pinctrl {
+	pwm_ch0_pa3_default: pwm_ch0_pa3_default {
+		pinmux = <TL521X_PINMUX_SET(TL521X_PORT_A, TL521X_PIN_3, TL521X_FUNC_PWM0)>;
+	};
+	pwm_ch1_pa2_default: pwm_ch1_pa2_default {
+		pinmux = <TL521X_PINMUX_SET(TL521X_PORT_A, TL521X_PIN_2, TL521X_FUNC_PWM1)>;
+	};
+	pwm_ch2_pa4_default: pwm_ch2_pa4_default {
+		pinmux = <TL521X_PINMUX_SET(TL521X_PORT_A, TL521X_PIN_4, TL521X_FUNC_PWM2)>;
+	};
+};

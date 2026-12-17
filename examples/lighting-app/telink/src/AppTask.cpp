@@ -23,6 +23,10 @@
 #include "LEDManager.h"
 #include "PWMManager.h"
 
+#ifdef CONFIG_APP_MUSIC_LIGHT
+#include "MusicLightController.h"
+#endif
+
 #ifdef CONFIG_TFLM_FEATURE
 #include "tflm/audio/app_audio.h"
 #include "tflm/audio/app_codec.h"
@@ -97,6 +101,10 @@ CHIP_ERROR AppTask::Init(void)
     app_codec_init();
 #endif
 
+#ifdef CONFIG_APP_MUSIC_LIGHT
+    MusicLight::Controller::GetInstance().Init();
+#endif
+
     return CHIP_NO_ERROR;
 }
 
@@ -158,6 +166,50 @@ void AppTask::MicroSpeechProcessStop()
 }
 #endif
 
+#ifdef CONFIG_APP_MUSIC_LIGHT
+#define SKIP_MATTER_OPERATION()             \
+    do {                                    \
+        if (IsMusicLightModeActive())       \
+        {                                   \
+            return;                         \
+        }                                   \
+    } while (0)
+
+static WorkMode sWorkMode = WorkMode::MATTER_MODE;
+
+inline bool IsMusicLightModeActive(void)
+{
+    return (sWorkMode == WorkMode::MUSIC_LIGHT_MODE);
+}
+
+inline void ToggleMusicLightMode(void)
+{
+    if (IsMusicLightModeActive())
+    {
+        SetMusicLightMode(WorkMode::MATTER_MODE);
+    }
+    else
+    {
+        SetMusicLightMode(WorkMode::MUSIC_LIGHT_MODE);
+    }
+}
+
+void SetMusicLightMode(WorkMode mode)
+{
+    MusicLight::Controller & ctrl = MusicLight::Controller::GetInstance();
+    sWorkMode = mode;
+
+    if (mode == WorkMode::MUSIC_LIGHT_MODE)
+    {
+        ctrl.Start();
+    }
+    else
+    {
+        ctrl.Stop();
+    }
+}
+#endif
+
 void AppTask::LightingActionEventHandler(AppEvent * aEvent)
 {
     Fixture_Action action = INVALID_ACTION;
@@ -170,6 +222,10 @@ void AppTask::LightingActionEventHandler(AppEvent * aEvent)
     }
     else if (aEvent->Type == AppEvent::kEventType_Button)
     {
+#ifdef CONFIG_APP_MUSIC_LIGHT
+        ToggleMusicLightMode();
+        SKIP_MATTER_OPERATION();
+#endif
         sfixture_on = !sfixture_on;
 
         sAppTask.UpdateClusterState();
@@ -199,6 +255,9 @@ void AppTask::UpdateClusterState(void)
 void AppTask::SetInitiateAction(Fixture_Action aAction, int32_t aActor, uint8_t * value)
 {
     bool setRgbAction = false;
+#ifdef CONFIG_APP_MUSIC_LIGHT
+    SKIP_MATTER_OPERATION();
+#endif
 
     if (aAction == ON_ACTION || aAction == OFF_ACTION)
     {

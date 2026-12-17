@@ -79,6 +79,12 @@ if(CONFIG_TFLM_FEATURE)
                  src/tflm/errno_stub.c)
 endif()
 
+if(CONFIG_APP_MUSIC_LIGHT)
+  target_sources(app PRIVATE
+                 src/MicCapture.c
+                 src/MusicLightController.cpp)
+endif()
+
 chip_configure_data_model(app
     ZAP_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../lighting-common/lighting-app.zap
 )
