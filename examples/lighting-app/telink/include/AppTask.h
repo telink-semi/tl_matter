@@ -86,3 +86,15 @@ inline AppTask & GetAppTask(void)
 {
     return AppTask::sAppTask;
 }
+
+#ifdef CONFIG_APP_MUSIC_LIGHT
+enum class WorkMode
+{
+    MATTER_MODE = 0,
+    MUSIC_LIGHT_MODE
+};
+
+inline bool IsMusicLightModeActive(void);
+inline void ToggleMusicLightMode(void);
+void SetMusicLightMode(WorkMode mode);
+#endif
