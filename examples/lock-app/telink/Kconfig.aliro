@@ -1,5 +1,5 @@
 #
-#    Copyright (c) 2023 Project CHIP Authors
+#    Copyright (c) 2023-2026 Project CHIP Authors
 #
 #    Licensed under the Apache License, Version 2.0 (the "License");
 #    you may not use this file except in compliance with the License.
@@ -14,6 +14,10 @@
 #    limitations under the License.
 #
 mainmenu "Matter Telink Lock Example Application"
+
+config TELINK_ENABLE_ALIRO
+    bool
+    default y
 
 # Tercel's app-local partition map reserves factory data and Matter settings.
 config HAS_FLASH_LOAD_OFFSET
@@ -61,7 +65,7 @@ config ALIRO_BLE_UWB_FLOW_SUPP
     default y
 
 config ALIRO_BLE_UWB_AUTO_LOCK
-    default n
+    default y if ALIRO_BLE_UWB_FLOW_SUPP
 
 config ALIRO_NFC_POLLER_THREAD_STACK_SIZE
     default 4096
