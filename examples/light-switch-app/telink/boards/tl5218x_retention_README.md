@@ -148,7 +148,7 @@ Matter 1.6.1 grows the dual-mode application beyond the 916 KB
 `image-0-matter` sub-partition of the default LZMA layout. An alternative
 layout is provided for such images; it is not the default.
 
-**DTS Overlay:** src/platform/telink/tl5218x_2m_flash_dualmode_664k.overlay (opt-in)
+**DTS Overlay:** src/platform/telink/tl5218x_2m_flash_dual_mode_664k.overlay (opt-in)
 
 -   slot0: 0x015000, size 0x125000 (1172KB)
 -   slot0-matter: 0x015000, size 0xEE000 (952KB)
@@ -159,16 +159,16 @@ layout is provided for such images; it is not the default.
 **Build:**
 
 ```bash
-west build -p -b tl5218x_retention -d build_dualmode_664k -- \
+west build -p -b tl5218x_retention -d build_dual_mode_664k -- \
 -DFLASH_SIZE=2m \
--DFLASH_LAYOUT_SUFFIX=_dualmode_664k \
+-DFLASH_LAYOUT_SUFFIX=_dual_mode_664k \
 -DCONF_FILE="prj.conf boards/tl5218x_retention_dual_mode_ota_lzma.conf"
 ```
 
 **Notes:**
 
 -   The default LZMA layout is unchanged; this overlay is selected only when
-    `-DFLASH_LAYOUT_SUFFIX=_dualmode_664k` is passed.
+    `-DFLASH_LAYOUT_SUFFIX=_dual_mode_664k` is passed.
 -   `image-1` moves from 0x135000 to 0x13A000, so the bootloader must be
     flashed again together with the application. Updating a device that still
     runs the previous bootloader through OTA alone is not supported.
