@@ -45,11 +45,8 @@ build_tl3238x_retention_default/zephyr/zephyr.bin          -> flash this
 
 **DTS Overlay:** src/platform/telink/tl3238x_2m_flash_lzma.overlay (default)
 
--   slot0: 0x015000, size 0x125000 (1172KB)
--   slot0-matter: 0x015000, size 0xEE000 (952KB)
--   slot0-zigbee: 0x103000, size 0x32000 (200KB)
--   slot0-trailer: 0x135000, size 0x5000 (20KB)
--   slot1: 0x13A000, size 0xA6000 (664KB)
+-   slot0: 0x15000, size 0x120000 (1152KB)
+-   slot1: 0x135000, size 0xAB000 (684KB)
 
 **Build Software Version 1:**
 
@@ -102,11 +99,8 @@ specified)
 
 **DTS Overlay:** src/platform/telink/tl3238x_2m_flash_lzma.overlay (default)
 
--   slot0: 0x015000, size 0x125000 (1172KB)
--   slot0-matter: 0x015000, size 0xEE000 (952KB)
--   slot0-zigbee: 0x103000, size 0x32000 (200KB)
--   slot0-trailer: 0x135000, size 0x5000 (20KB)
--   slot1: 0x13A000, size 0xA6000 (664KB)
+-   slot0: 0x15000, size 0x120000 (1152KB)
+-   slot1: 0x135000, size 0xAB000 (684KB)
 
 **Build:**
 
@@ -120,7 +114,7 @@ west build -p -b tl3238x_retention -d build_tl3238x_retention_dual_mode -- \
 **Output:**
 
 ```bash
-build_tl3238x_retention_dual_mode/zephyr/merged.bin          -> flash this (sboot+mcuboot+matter+Zigbee)
+build_tl3238x_retention_dual_mode/zephyr/merged.bin          -> flash this (sboot+mcuboot+matter+zb)
 build_tl3238x_retention_dual_mode/zephyr/merged_dfu.lzma.bin -> DFU over BLE SMP
 build_tl3238x_retention_dual_mode/zephyr/matter.ota          -> OTA upgrade
 ```
@@ -148,26 +142,35 @@ partition limit.
 
 **Solution**: Use the LZMA-enabled configuration (target #2) instead.
 
-## Flash layout change (Matter 1.6.1)
+## Optional 2MB dual-mode layout for Matter 1.6.1
 
-The 2MB LZMA layout was adjusted so that the Matter partition can hold the
-Matter 1.6.1 application:
+Matter 1.6.1 grows the dual-mode application beyond the 916 KB
+`image-0-matter` sub-partition of the default LZMA layout. An alternative
+layout is provided for such images; it is not the default.
 
-| Partition | Old | New |
-|---|---|---|
-| `image-0-matter` | 0x015000 / 0xE5000 (916KB) | 0x015000 / 0xEE000 (952KB) |
-| Zigbee partition | 0x0FA000 / 0x36000 (216KB) | 0x103000 / 0x32000 (200KB) |
-| `image-0-trailer` | 0x130000 / 0x5000 | 0x135000 / 0x5000 |
-| `image-1` | 0x135000 / 0xAB000 (684KB) | 0x13A000 / 0xA6000 (664KB) |
+**DTS Overlay:** src/platform/telink/tl3238x_2m_flash_dualmode_664k.overlay (opt-in)
 
-The previous layout is kept as
-`src/platform/telink/tl3238x_2m_flash_dual_mode_legacy.overlay`; select it with
-`-DFLASH_LAYOUT_SUFFIX=_dual_mode_legacy`.
+-   slot0: 0x015000, size 0x125000 (1172KB)
+-   slot0-matter: 0x015000, size 0xEE000 (952KB)
+-   slot0-zigbee: 0x103000, size 0x32000 (200KB)
+-   slot0-trailer: 0x135000, size 0x5000 (20KB)
+-   slot1: 0x13A000, size 0xA6000 (664KB)
 
-Notes:
+**Build:**
 
--   `image-1` moved from 0x135000 to 0x13A000, so the bootloader must be
-    flashed again together with the application. Updating a device that still runs
-    the previous bootloader through OTA alone is not supported.
+```bash
+west build -p -b tl3238x_retention -d build_dualmode_664k -- \
+-DFLASH_SIZE=2m \
+-DFLASH_LAYOUT_SUFFIX=_dualmode_664k \
+-DCONF_FILE="prj.conf boards/tl3238x_retention_dual_mode_ota_lzma.conf"
+```
+
+**Notes:**
+
+-   The default LZMA layout is unchanged; this overlay is selected only when
+    `-DFLASH_LAYOUT_SUFFIX=_dualmode_664k` is passed.
+-   `image-1` moves from 0x135000 to 0x13A000, so the bootloader must be
+    flashed again together with the application. Updating a device that still
+    runs the previous bootloader through OTA alone is not supported.
 -   The Zigbee image must be linked for base 0x103000. A binary linked for
     0xFA000 is copied to the new offset by the build but will not run.

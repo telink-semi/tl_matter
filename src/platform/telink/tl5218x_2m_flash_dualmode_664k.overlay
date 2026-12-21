@@ -17,27 +17,27 @@
 // slot0 area = 1132+20 = 1152(0x120000)
 		slot0_partition: partition@15000 {
 			label = "image-0";
-			reg = <0x15000 0x120000>; // total slot0 is 1152k
+			reg = <0x15000 0x125000>; // total slot0 is 1172k (0x125000)
 		};
 // add information , increase part for matter & zigbee
 // suppose the matter application layer is 30k, zigbee is 60k
 // currently , basic matter fw is 813k, zigbee is 140k , so just suppose matter is 916k, and zigbee is 216, reserve 20k for matter ota trailor
 		slot0_matter_partition: partition@15000_1 {
 			label = "image-0-matter";
-			reg = <0x15000 0xe5000>; // suppose matter is 916k (0xe5000)
+			reg = <0x15000 0xee000>; // matter region is 952k (0xee000)
 		};
-		slot0_zb_partition: partition@fa000 {
+		slot0_zb_partition: partition@103000 {
 			label = "image-0-zb";
-			reg = <0xfa000 0x36000>; // suppose zigbee is 216k (0x36000)
+			reg = <0x103000 0x32000>; // zigbee region is 200k (0x32000)
 		};
-		slot0_trailor_partition: partition@130000 {
+		slot0_trailor_partition: partition@135000 {
 			label = "image-0-trailor";
-			reg = <0x130000 0x5000>; // suppose trailor is 20k
+			reg = <0x135000 0x5000>; // trailor reserve is 20k (0x5000)
 		};
-// the total fw area is 1836k, and slot0 cost 1152, so the value is 1836 - 1152 = 684k (0xac000) */
-		slot1_partition: partition@135000 {
+// total fw area is 1836k; slot1 gets 1836 - 1172 = 664k (0xa6000) */
+		slot1_partition: partition@13a000 {
 			label = "image-1";
-			reg = <0x135000 0xab000>; 
+			reg = <0x13a000 0xa6000>; // slot1 is 664k
 		};
 		user_rfu_partition: partition@1e0000 {
  			label = "user_rfu";
