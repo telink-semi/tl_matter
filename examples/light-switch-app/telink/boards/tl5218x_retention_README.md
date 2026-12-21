@@ -45,8 +45,11 @@ build_tl5218x_retention_default/zephyr/zephyr.bin          -> flash this
 
 **DTS Overlay:** src/platform/telink/tl5218x_2m_flash_lzma.overlay (default)
 
--   slot0: 0x15000, size 0x120000 (1152KB)
--   slot1: 0x135000, size 0xAB000 (684KB)
+-   slot0: 0x015000, size 0x125000 (1172KB)
+-   slot0-matter: 0x015000, size 0xEE000 (952KB)
+-   slot0-zb: 0x103000, size 0x32000 (200KB)
+-   slot0-trailor: 0x135000, size 0x5000 (20KB)
+-   slot1: 0x13A000, size 0xA6000 (664KB)
 
 **Build Software Version 1:**
 
@@ -99,8 +102,11 @@ specified)
 
 **DTS Overlay:** src/platform/telink/tl5218x_2m_flash_lzma.overlay (default)
 
--   slot0: 0x15000, size 0x120000 (1152KB)
--   slot1: 0x135000, size 0xAB000 (684KB)
+-   slot0: 0x015000, size 0x125000 (1172KB)
+-   slot0-matter: 0x015000, size 0xEE000 (952KB)
+-   slot0-zb: 0x103000, size 0x32000 (200KB)
+-   slot0-trailor: 0x135000, size 0x5000 (20KB)
+-   slot1: 0x13A000, size 0xA6000 (664KB)
 
 **Build:**
 
@@ -141,3 +147,27 @@ time.**
 partition limit.
 
 **Solution**: Use the LZMA-enabled configuration (target #2) instead.
+
+## Flash layout change (Matter 1.6.1)
+
+The 2MB LZMA layout was rebalanced so that `image-0-matter` can hold the
+Matter 1.6.1 application:
+
+| Partition | Old | New |
+|---|---|---|
+| `image-0-matter` | 0x015000 / 0xE5000 (916KB) | 0x015000 / 0xEE000 (952KB) |
+| `image-0-zb` | 0x0FA000 / 0x36000 (216KB) | 0x103000 / 0x32000 (200KB) |
+| `image-0-trailor` | 0x130000 / 0x5000 | 0x135000 / 0x5000 |
+| `image-1` | 0x135000 / 0xAB000 (684KB) | 0x13A000 / 0xA6000 (664KB) |
+
+The previous layout is kept as
+`src/platform/telink/tl5218x_2m_flash_dual_mode_legacy.overlay`; select it with
+`-DFLASH_LAYOUT_SUFFIX=_dual_mode_legacy`.
+
+Notes:
+
+-   `image-1` moved from 0x135000 to 0x13A000, so the bootloader must be
+    reflashed together with the application. Updating a device that still runs
+    the previous bootloader through OTA alone is not supported.
+-   The Zigbee image must be linked for base 0x103000. A binary linked for
+    0xFA000 is copied to the new offset by the build but will not run.
