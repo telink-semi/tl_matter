@@ -49,6 +49,17 @@ config BOOTLOADER_MCUBOOT
 	select STREAM_FLASH_ERASE
 	select TELINK_W91_N22_MATTER_OTA_LAYOUT if BOARD_TLSR9118BDK40D || BOARD_TLSR9118BDK40D_V1
 
+config TELINK_SBOOT
+	bool "Telink software secure bootloader (SBOOT at 0x0)"
+	depends on BOOTLOADER_MCUBOOT
+	help
+	  Build the image for the Telink software secure bootloader.
+	  The SBOOT occupies 0x0-0x5000 and MCUboot starts at 0x5000.
+	  Secure_Bootloader.bin must exist in <zephyr>/<SOC>_FW/SBOOT/.
+	  When enabled the size-optimized bootloader configuration is used
+	  (bootloader_sboot_lzma.conf for LZMA builds, bootloader_sboot.conf
+	  otherwise) and the 2 MB image defaults to the dual_mode_v161 layout.
+
 # See config/zephyr/Kconfig for full definition
 config CHIP_OTA_IMAGE_BUILD
 	bool

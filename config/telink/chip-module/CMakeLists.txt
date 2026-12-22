@@ -237,12 +237,22 @@ elseif(CONFIG_SOC_RISCV_TELINK_W91)
 endif()
 
 set(SBOOT_FILE_PATH "${ZEPHYR_BASE}/${SOC}_FW/SBOOT/Secure_Bootloader.bin")
+if (CONFIG_TELINK_SBOOT AND NOT EXISTS ${SBOOT_FILE_PATH})
+    message(FATAL_ERROR
+        "CONFIG_TELINK_SBOOT is enabled but ${SBOOT_FILE_PATH} is missing. "
+        "Copy the Telink Secure_Bootloader.bin into that path.")
+endif()
+if (CONFIG_TELINK_SBOOT AND NOT "${CONFIG_MCUBOOT_START_OFFSET}" STREQUAL "0x5000")
+    message(FATAL_ERROR
+        "CONFIG_TELINK_SBOOT requires CONFIG_MCUBOOT_START_OFFSET=0x5000, "
+        "got '${CONFIG_MCUBOOT_START_OFFSET}'.")
+endif()
 math(EXPR SKIP_BYTES_DECIMAL "${CONFIG_MCUBOOT_START_OFFSET} / ${BLOCK_SIZE}" OUTPUT_FORMAT DECIMAL)
 message(STATUS "SKIP_BYTES_DECIMAL: ${SKIP_BYTES_DECIMAL}")
 if (EXISTS ${SBOOT_FILE_PATH})
     message(STATUS "Will merge sboot and mcuboot with offset ${CONFIG_MCUBOOT_START_OFFSET} bytes.")
     set(MCUBOOT_START_OFFSET_ARG "${CONFIG_MCUBOOT_START_OFFSET}")
-    else()
+else()
     message(WARNING "File ${SBOOT_FILE_PATH} does not exist. Set SKIP_BYTES_DECIMAL to 0, MCUBOOT will be built without offset.")
     set(SKIP_BYTES_DECIMAL 0)
     set(MCUBOOT_START_OFFSET_ARG "0")
