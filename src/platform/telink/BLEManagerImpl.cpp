@@ -70,6 +70,7 @@ extern __attribute__((noinline)) void tlx_bt_802154_dual_mode_start();
 #if defined(CONFIG_CHIP_CONCURRENT_BLE_OFF_AFTER_COMMISSIONING)
 extern void tlx_bt_802154_dual_mode_disable(void);
 extern void tlx_bt_802154_dual_mode_suspend(void);
+extern volatile bool rf_802154_granted; /* true = RF owned by 802.15.4 */
 #endif
 #if defined(CONFIG_CHIP_CONCURRENT_BLE_RESUME_AFTER_COMMISSIONING)
 /* hal_telink reversible BLE/802.15.4 RF handover (requires a hal_telink
@@ -394,9 +395,9 @@ void BLEManagerImpl::DoBleTeardown(intptr_t arg)
     tlx_bt_802154_dual_mode_disable();
 
     /* RF must park back in BLE mode before bt_disable() is safe
-     * (tlx_switch_to_ble_mode clears rf_zigbee_250K_mode from the scheduler
+     * (tlx_switch_to_ble_mode clears rf_802154_granted from the scheduler
      * IRQ). Check once and retry later instead of blocking the CHIP task. */
-    if (rf_zigbee_250K_mode)
+    if (rf_802154_granted)
     {
         ChipLogError(DeviceLayer, "RF not parked in BLE mode, retry BLE teardown in 10s");
         TEMPORARY_RETURN_IGNORED k_work_reschedule(&sBleTeardownWork, K_SECONDS(10));
