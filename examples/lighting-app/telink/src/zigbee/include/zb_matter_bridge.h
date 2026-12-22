@@ -102,6 +102,17 @@ int zb_matter_bridge_post_level_cmd(const zb_matter_level_cmd_event_t *event);
 void zb_matter_bridge_on_matter_attr_changed(uint16_t cluster_id, uint16_t attr_id, uint8_t data_type,
                                              const uint8_t *value, uint16_t value_len);
 
+/*
+ * Matter -> Zigbee commissioning request.
+ *
+ * Called from the Matter task once the Matter/Thread network exists. On a
+ * factory-new Zigbee device it fixes the BDB steering channel masks to the
+ * given 802.15.4 channel (11..26, normally the Thread channel) and starts the
+ * classic join procedure; a Zigbee device that already has a network keeps
+ * using its stored channel.
+ */
+extern void zigbee_start_commissioning(uint8_t channel);
+
 #ifdef __cplusplus
 }
 #endif

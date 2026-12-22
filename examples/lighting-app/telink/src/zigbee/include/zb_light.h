@@ -23,13 +23,4 @@ status_t zb_light_basic_cb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmd
 status_t zb_light_onOff_cb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload);
 status_t zb_light_level_cb(zclIncomingAddrInfo_t *pAddrInfo, u8 cmdId, void *cmdPayload);
 
-/* Set by the Matter/Thread side after it has picked the fixed channel. */
-extern volatile bool g_zigbee_channel_ready;
-extern volatile u8 g_zigbee_channel;
-
-/* Called from the OT/Matter side. Posts the Zigbee start to the zb_pump
- * task queue; the actual BDB call runs in app_proc() context. */
-void zigbee_start_on_channel(u8 channel);
-
-
 #endif /* ZB_LIGHT_H */

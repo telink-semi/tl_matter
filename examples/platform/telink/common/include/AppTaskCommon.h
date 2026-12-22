@@ -108,7 +108,11 @@ public:
         kButtonId_ExampleAction = 1,
         kButtonId_FactoryReset,
 #if CHIP_DEVICE_CONFIG_ENABLE_THREAD
+#if CONFIG_ZIGBEE_ENABLE
+        kButtonId_StartZigbee,
+#else
         kButtonId_StartThread,
+#endif
 #elif CHIP_DEVICE_CONFIG_ENABLE_WIFI
         kButtonId_StartWiFi,
 #endif
@@ -148,6 +152,10 @@ protected:
 #if CHIP_DEVICE_CONFIG_ENABLE_THREAD
     static void StartThreadButtonEventHandler(void);
     static void StartThreadHandler(AppEvent * aEvent);
+#if CONFIG_ZIGBEE_ENABLE
+    static void StartZigbeeButtonEventHandler(void);
+    static void StartZigbeeHandler(AppEvent * aEvent);
+#endif
 #elif CHIP_DEVICE_CONFIG_ENABLE_WIFI
     static void StartWiFiButtonEventHandler(void);
     static void StartWiFiHandler(AppEvent * aEvent);

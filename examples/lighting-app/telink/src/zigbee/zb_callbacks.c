@@ -6,21 +6,14 @@
 #include "zb_light.h"
 #include "zb_light_cfg.h"
 #include "zb_matter_bridge.h"
-
 #include <string.h>
-
-extern volatile bool g_zigbee_channel_ready;
-extern volatile u8 g_zigbee_channel;
-
 
 static ev_timer_event_t *rejoinBackoffTimerEvt = NULL;
 static ev_timer_event_t *steerTimerEvt = NULL;
 
-static s32 sampleLight_bdbNetworkSteerStart(void *arg)
+static s32 networkSteerStart(void *arg)
 {
-    (void)arg;
-
-    if (g_zigbee_channel_ready && zb_isDeviceFactoryNew()) {
+    if (zb_isDeviceFactoryNew()) {
         bdb_networkSteerStart();
     }
 
@@ -28,13 +21,8 @@ static s32 sampleLight_bdbNetworkSteerStart(void *arg)
     return -1;
 }
 
-
 static void classicJoinStart(void)
 {
-    if (!g_zigbee_channel_ready) {
-        return;
-    }
-
     printf("classic Join start\n");
 
     u16 jitter = 0;
@@ -43,19 +31,12 @@ static void classicJoinStart(void)
     } while(jitter == 0);
 
     if (!steerTimerEvt) {
-        steerTimerEvt = TL_ZB_TIMER_SCHEDULE(sampleLight_bdbNetworkSteerStart, NULL, jitter);
+        steerTimerEvt = TL_ZB_TIMER_SCHEDULE(networkSteerStart, NULL, jitter);
     }
 }
 
 static s32 rejoinBackoff(void *arg)
 {
-    (void)arg;
-
-    if (!g_zigbee_channel_ready) {
-        rejoinBackoffTimerEvt = NULL;
-        return -1;
-    }
-
     static bool rejoinMode = REJOIN_SECURITY;
 
     if (zb_isDeviceFactoryNew() ||
@@ -67,7 +48,7 @@ static s32 rejoinBackoff(void *arg)
     printf("rejoin mode = %d\n", rejoinMode);
 
     zb_rejoinSecModeSet(rejoinMode);
-    zb_rejoinReq((u32)1 << g_zigbee_channel, g_bdbAttrs.scanDuration);
+    zb_rejoinReq(zb_apsChannelMaskGet(), g_bdbAttrs.scanDuration);
 
     if (!ss_securityModeIsDistributed()) {
         rejoinMode = !rejoinMode;
@@ -85,6 +66,22 @@ static void rejoinTimerStart(void)
     }
 }
 
+void zigbee_start_commissioning(u8 channel)
+{
+    printf("zigbee start commissioning\n");
+
+    if (zb_isDeviceFactoryNew()) {
+        if ((channel >= 11) && (channel <= 26)) {
+            g_bdbAttrs.primaryChannelSet   = (u32)1 << channel;
+            g_bdbAttrs.secondaryChannelSet = (u32)1 << channel;
+        } else {
+            g_bdbAttrs.primaryChannelSet   = BDBC_TL_PRIMARY_CHANNEL_SET;
+            g_bdbAttrs.secondaryChannelSet = BDBC_TL_SECONDARY_CHANNEL_SET;
+        }
+        classicJoinStart();
+    }
+}
+
 void bdbInitCb(u8 status, u8 joinedNetwork)
 {
     printf("bdbInitCb: status = %x, joined = %x\n",
@@ -94,7 +91,7 @@ void bdbInitCb(u8 status, u8 joinedNetwork)
         if (joinedNetwork) {
 
         } else {
-            classicJoinStart();
+            //classicJoinStart();
         }
     } else {
 

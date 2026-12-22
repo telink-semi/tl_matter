@@ -42,7 +42,7 @@
 #endif
 
 #ifdef CONFIG_ZIGBEE_ENABLE
-extern "C" void zigbee_app_start(void);
+#include "zigbee_init.h"
 #endif /* CONFIG_ZIGBEE_ENABLE */
 
 LOG_MODULE_REGISTER(app, CONFIG_CHIP_APP_LOG_LEVEL);
@@ -129,7 +129,7 @@ int main(void)
     /* Initialize the Zigbee SDK task queue and start the slot-driven pump
      * before BLE/Thread bring-up, so the pump is ready when the BLE
      * scheduler begins granting 802.15.4 windows. */
-    zigbee_app_start();
+    zigbee_init();
 #endif /* CONFIG_ZIGBEE_ENABLE */
 
     CHIP_ERROR err = CHIP_NO_ERROR;
