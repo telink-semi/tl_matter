@@ -74,7 +74,7 @@ jobs:
 
             - name: Update Zephyr version 4.1.0 (dev-tlk_v4.1) to specific revision (for developers purpose)
               run: |
-                  scripts/run_in_build_env.sh "python3 scripts/tools/telink/update_zephyr.py refs/pull/930/head \
+                  scripts/run_in_build_env.sh "python3 scripts/tools/telink/update_zephyr.py 1f803314b6f749f03b6043787954cd98736a8455 \
                   --sdk-repo https://github.com/telink-semi/tl_ble_sdk_zephyr.git --sdk-hash 802788a39935868ff39236f3c2c4475f9f2cb885"
 
             - name: Build tools required for Factory Data
