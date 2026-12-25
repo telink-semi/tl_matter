@@ -172,5 +172,15 @@ west build -p -b tl3238x_retention -d build_dual_mode_v161 -- \
 -   `image-1` moves from 0x135000 to 0x13A000, so the bootloader must be
     flashed again together with the application. Updating a device that still
     runs the previous bootloader through OTA alone is not supported.
--   The Zigbee image must be linked for base 0x103000. A binary linked for
-    0xFA000 is copied to the new offset by the build but will not run.
+-   The Zigbee image must match the flash layout actually built; see the
+    warning below.
+
+**WARNING:** The build copies the Zigbee image as-is to `slot0-zigbee`
+(image-0-zb) of the flash layout of this build. The Zigbee image's link address
+and size must match that partition; 0x103000 / 0x32000 are only the values of
+this example layout. Adjust the Zigbee firmware build to your own layout
+instead of assuming a fixed address such as 0xFA000 or 0x103000, and place the
+image at `<zephyr>/TL323X_FW/ZB/Zigbee-SampleDemo.bin`. The command above sets
+`CONFIG_DUAL_MODE=1` (action switch to Zigbee), and an image linked for a
+different address will not boot. The build prints the link address of this
+build whenever dual-mode switching is enabled.

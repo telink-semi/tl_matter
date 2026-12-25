@@ -1,3 +1,14 @@
+/*
+ * Opt-in 2 MB dual-mode layout (FLASH_LAYOUT_SUFFIX=_dual_mode_v161), provided
+ * as a reference for Matter 1.6.1 sized images.
+ *
+ * WARNING: the Zigbee image is copied as-is to slot0_zb_partition (image-0-zb).
+ * Its link address and size must follow the flash layout actually built, not a
+ * fixed address: 0x103000 / 0x32000 are only the values of this example. When
+ * the partition changes, rebuild the Zigbee image to match and place it at
+ * <zephyr>/TL323X_FW/ZB/Zigbee-SampleDemo.bin before enabling dual-mode
+ * switching (CONFIG_DUAL_MODE).
+ */
 &flash {
 	reg = <0x20000000 0x200000>;
 

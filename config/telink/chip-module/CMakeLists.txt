@@ -274,6 +274,15 @@ dt_nodelabel(zb_partition_path NODELABEL "slot0_zb_partition")
 dt_reg_addr(zb_start PATH ${zb_partition_path})
 message(STATUS "zb_start: ${zb_start}")
 
+# The Zigbee image is copied as-is: its link address has to match image-0-zb
+# (slot0_zb_partition) of the flash layout that is actually built, which is not
+# a fixed address. Remind the developers whenever the switch to Zigbee is enabled.
+message(WARNING
+    "CONFIG_DUAL_MODE=${CONFIG_DUAL_MODE} enables the switch to Zigbee. Build the Zigbee image "
+    "with its link address set to ${zb_start}, the start of slot0_zb_partition in the flash "
+    "layout of this build, and copy it to ${ZB_FILE_PATH}. The image is copied without "
+    "relinking, so one linked for a different address will not boot.")
+
 math(EXPR zb_offset_bytes "${zb_start} - ${slot0_start}" OUTPUT_FORMAT DECIMAL)
 
 math(EXPR ZB_FW_OFFSET_DECIMAL "${zb_offset_bytes} / ${BLOCK_SIZE}" OUTPUT_FORMAT DECIMAL)
