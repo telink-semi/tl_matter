@@ -141,3 +141,46 @@ time.**
 partition limit.
 
 **Solution**: Use the LZMA-enabled configuration (target #2) instead.
+
+## Optional 2MB dual-mode layout for Matter 1.6.1
+
+Matter 1.6.1 grows the dual-mode application beyond the 916 KB
+`image-0-matter` sub-partition of the default LZMA layout. An alternative
+layout is provided for such images; it is not the default.
+
+**DTS Overlay:** src/platform/telink/tl3238x_2m_flash_dual_mode_v161.overlay (opt-in)
+
+-   slot0: 0x015000, size 0x125000 (1172KB)
+-   slot0-matter: 0x015000, size 0xEE000 (952KB)
+-   slot0-zigbee: 0x103000, size 0x32000 (200KB)
+-   slot0-trailer: 0x135000, size 0x5000 (20KB)
+-   slot1: 0x13A000, size 0xA6000 (664KB)
+
+**Build:**
+
+```bash
+west build -p -b tl3238x_retention -d build_dual_mode_v161 -- \
+-DFLASH_SIZE=2m \
+-DFLASH_LAYOUT_SUFFIX=_dual_mode_v161 \
+-DCONF_FILE="prj.conf boards/tl3238x_retention_dual_mode_ota_lzma.conf"
+```
+
+**Notes:**
+
+-   The default LZMA layout is unchanged; this overlay is selected only when
+    `-DFLASH_LAYOUT_SUFFIX=_dual_mode_v161` is passed.
+-   `image-1` moves from 0x135000 to 0x13A000, so the bootloader must be
+    flashed again together with the application. Updating a device that still
+    runs the previous bootloader through OTA alone is not supported.
+-   The Zigbee image must match the flash layout actually built; see the
+    warning below.
+
+**WARNING:** The build copies the Zigbee image as-is to `slot0-zigbee`
+(image-0-zb) of the flash layout of this build. The Zigbee image's link address
+and size must match that partition; 0x103000 / 0x32000 are only the values of
+this example layout. Adjust the Zigbee firmware build to your own layout
+instead of assuming a fixed address such as 0xFA000 or 0x103000, and place the
+image at `<zephyr>/TL323X_FW/ZB/Zigbee-SampleDemo.bin`. The command above sets
+`CONFIG_DUAL_MODE=1` (action switch to Zigbee), and an image linked for a
+different address will not boot. The build prints the link address of this
+build whenever dual-mode switching is enabled.
