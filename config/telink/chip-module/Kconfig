@@ -432,6 +432,8 @@ config DEFERRED_ATTR_STORAGE
 
 config CHIP_XIP_JUMP_ACTION
 	bool "Enable XIP firmware jump between Matter and Zigbee"
+	depends on DUAL_MODE > 0
+	default y if DUAL_MODE = AUTO_SWITCH_DUAL_MODE
 	default n
 	help
 	  Enable single-core dual-protocol runtime switching.
