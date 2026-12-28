@@ -234,7 +234,7 @@ endif()
 
 # The 2 MB software-SBOOT layout needs the larger Matter sub-partition.
 if((SBOOT_KCONFIG STREQUAL "CONFIG_TELINK_SBOOT=y") AND "${FLASH_SIZE}" STREQUAL "2m")
-  set(_FLASH_LAYOUT_SUFFIX_DEFAULT "_dual_mode_v161")
+  set(_FLASH_LAYOUT_SUFFIX_DEFAULT "_dual_mode_matter_v1_6_1")
 endif()
 # Allow selecting an alternative flash layout, e.g. -DFLASH_LAYOUT_SUFFIX=_legacy
 if(NOT DEFINED FLASH_LAYOUT_SUFFIX)

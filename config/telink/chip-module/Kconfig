@@ -58,7 +58,8 @@ config TELINK_SBOOT
 	  Secure_Bootloader.bin must exist in <zephyr>/<SOC>_FW/SBOOT/.
 	  When enabled the size-optimized bootloader configuration is used
 	  (bootloader_sboot_lzma.conf for LZMA builds, bootloader_sboot.conf
-	  otherwise) and the 2 MB image defaults to the dual_mode_v161 layout.
+	  otherwise) and the 2 MB image defaults to the dual_mode_matter_v1_6_1
+	  layout.
 
 # See config/zephyr/Kconfig for full definition
 config CHIP_OTA_IMAGE_BUILD

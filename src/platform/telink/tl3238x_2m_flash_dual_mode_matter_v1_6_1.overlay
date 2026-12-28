@@ -1,6 +1,7 @@
 /*
- * Opt-in 2 MB dual-mode layout (FLASH_LAYOUT_SUFFIX=_dual_mode_v161), provided
- * as a reference for Matter 1.6.1 sized images.
+ * Opt-in 2 MB dual-mode layout (FLASH_LAYOUT_SUFFIX=_dual_mode_matter_v1_6_1),
+ * provided as a reference for Matter 1.6.1 sized images: Matter 952 KB,
+ * Zigbee 200 KB, slot1 664 KB.
  *
  * WARNING: the Zigbee image is copied as-is to slot0_zb_partition (image-0-zb).
  * Its link address and size must follow the flash layout actually built, not a
