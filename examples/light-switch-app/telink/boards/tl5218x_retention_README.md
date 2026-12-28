@@ -176,11 +176,12 @@ west build -p -b tl5218x_retention -d build_dual_mode_v161 -- \
     warning below.
 
 **WARNING:** The build copies the Zigbee image as-is to `slot0-zigbee`
-(image-0-zb) of the flash layout of this build. The Zigbee image's link address
-and size must match that partition; 0x103000 / 0x32000 are only the values of
-this example layout. Adjust the Zigbee firmware build to your own layout
-instead of assuming a fixed address such as 0xFA000 or 0x103000, and place the
-image at `<zephyr>/TL521X_FW/ZB/Zigbee-SampleDemo.bin`. The command above sets
-`CONFIG_DUAL_MODE=1` (action switch to Zigbee), and an image linked for a
-different address will not boot. The build prints the link address of this
-build whenever dual-mode switching is enabled.
+(`image-0-zb`) of the flash layout of this build. The Zigbee image's link
+address and size must match that partition; 0x103000 / 0x32000 are only the
+values of this example layout. Adjust the Zigbee firmware build to your own
+layout instead of assuming a fixed address such as 0xFA000 or 0x103000, and
+place the image at `<zephyr>/TL521X_FW/ZB/Zigbee-SampleDemo.bin`. The command
+above sets `CONFIG_DUAL_MODE=1` (action switch to Zigbee), and an image linked
+for a different address will not boot. When dual-mode switching is enabled and
+the image exists, the build prints the link address it expects; if the image is
+missing, it prints a missing-file warning instead.

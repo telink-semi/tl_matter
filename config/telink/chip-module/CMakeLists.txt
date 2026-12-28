@@ -242,10 +242,21 @@ if (CONFIG_TELINK_SBOOT AND NOT EXISTS ${SBOOT_FILE_PATH})
         "CONFIG_TELINK_SBOOT is enabled but ${SBOOT_FILE_PATH} is missing. "
         "Copy the Telink Secure_Bootloader.bin into that path.")
 endif()
-if (CONFIG_TELINK_SBOOT AND NOT "${CONFIG_MCUBOOT_START_OFFSET}" STREQUAL "0x5000")
-    message(FATAL_ERROR
-        "CONFIG_TELINK_SBOOT requires CONFIG_MCUBOOT_START_OFFSET=0x5000, "
-        "got '${CONFIG_MCUBOOT_START_OFFSET}'.")
+if (CONFIG_TELINK_SBOOT)
+    # Compare numerically so equivalent spellings (0x5000, 0x05000, 0X5000, 20480) are accepted.
+    set(_mcuboot_start_offset "${CONFIG_MCUBOOT_START_OFFSET}")
+    if (_mcuboot_start_offset MATCHES "^0[xX][0-9A-Fa-f]+$" OR _mcuboot_start_offset MATCHES "^[0-9]+$")
+        math(EXPR _mcuboot_start_offset_dec "${_mcuboot_start_offset}" OUTPUT_FORMAT DECIMAL)
+    else()
+        set(_mcuboot_start_offset_dec "")
+    endif()
+    if (NOT _mcuboot_start_offset_dec EQUAL 20480)
+        message(FATAL_ERROR
+            "CONFIG_TELINK_SBOOT requires CONFIG_MCUBOOT_START_OFFSET=0x5000, "
+            "got '${CONFIG_MCUBOOT_START_OFFSET}'.")
+    endif()
+    unset(_mcuboot_start_offset)
+    unset(_mcuboot_start_offset_dec)
 endif()
 math(EXPR SKIP_BYTES_DECIMAL "${CONFIG_MCUBOOT_START_OFFSET} / ${BLOCK_SIZE}" OUTPUT_FORMAT DECIMAL)
 message(STATUS "SKIP_BYTES_DECIMAL: ${SKIP_BYTES_DECIMAL}")
