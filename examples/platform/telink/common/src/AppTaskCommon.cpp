@@ -169,7 +169,7 @@ DeferredAttributePersistenceProvider gDeferredAttributePersister(gSimpleAttribut
 const struct device * matter_nvs_dev = MATTER_NVS_PARTITION_DEVICE;
 
 #if CONFIG_CHIP_XIP_JUMP_ACTION
-#define PLIC_PRIO   (0xc4000000)
+#define PLIC_PRIO   DT_REG_ADDR(DT_NODELABEL(plic0))
 #define PLIC_IRQS   (CONFIG_NUM_IRQS - CONFIG_2ND_LVL_ISR_TBL_OFFSET)
 
 static void restore_all_irq_priorities(void)
@@ -227,13 +227,16 @@ static void SwitchToZigbeeImage(void)
             "SetThreadEnabled(false) fail: %" CHIP_ERROR_FORMAT, err.Format());
     }
     // Erase the necessary matter commissioning data
-    flash_erase(matter_nvs_dev, MATTER_NVS_PARTITION_OFFSET, MATTER_NVS_PARTITION_SIZE);
+    err = flash_erase(matter_nvs_dev, MATTER_NVS_PARTITION_OFFSET, MATTER_NVS_PARTITION_SIZE);
+    if (err != CHIP_NO_ERROR)
+    {
+        ChipLogError(DeviceLayer, "Erase Matter NVS fail: %" CHIP_ERROR_FORMAT, err.Format());
+    }
 
     app_start_addr = DT_FIXED_PARTITION_ADDR(DT_NODELABEL(slot0_zb_partition));
     if (app_start_addr == 0)
     {
-        ChipLogError(DeviceLayer,
-            "[BREAK] Invalid address 0x%lx", (unsigned long) app_start_addr);
+        ChipLogError(DeviceLayer, "Invalid address 0x%lx", (unsigned long) app_start_addr);
         return;
     }
     JumpWorkHandler(app_start_addr);
