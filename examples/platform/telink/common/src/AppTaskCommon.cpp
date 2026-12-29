@@ -64,6 +64,14 @@
 #include <app/clusters/ota-requestor/OTARequestorInterface.h>
 #endif
 
+extern "C" {
+#if CONFIG_CHIP_XIP_JUMP_ACTION
+#include <clock.h>
+#include <watchdog.h>
+#include <rf_common.h>
+#endif
+}
+
 bool AppTaskCommon::sIsCommissioningFailed = false;
 
 #include "Reboot.h"
@@ -159,6 +167,82 @@ DeferredAttributePersistenceProvider gDeferredAttributePersister(gSimpleAttribut
 #define MATTER_NVS_PARTITION_OFFSET FIXED_PARTITION_OFFSET(MATTER_NVS_PARTITION)
 #define MATTER_NVS_PARTITION_SIZE FIXED_PARTITION_SIZE(MATTER_NVS_PARTITION)
 const struct device * matter_nvs_dev = MATTER_NVS_PARTITION_DEVICE;
+
+#if CONFIG_CHIP_XIP_JUMP_ACTION
+#define PLIC_PRIO   DT_REG_ADDR(DT_NODELABEL(plic0))
+#define PLIC_IRQS   (CONFIG_NUM_IRQS - CONFIG_2ND_LVL_ISR_TBL_OFFSET)
+
+static void restore_all_irq_priorities(void)
+{
+    int i;
+    volatile uint32_t *prio = (volatile uint32_t *)PLIC_PRIO;
+
+    for(i = 1; i < PLIC_IRQS; i++)
+    {
+        *prio = 1U;
+        prio++;
+    }
+}
+
+static void JumpWorkHandler(uintptr_t target_addr)
+{
+    void *boot_app = (void *)target_addr;
+    ChipLogProgress(DeviceLayer,
+        "Ready to jump to Zigbee, addr: 0x%lx", (unsigned long)target_addr);
+
+    /* Restore rf module state */
+    rf_set_tx_rx_off();
+    rf_set_tx_rx_off_auto_mode();
+    rf_clr_dig_logic_state();
+    rf_reset_register_value();
+    rf_dma_reset();
+    rf_clr_irq_status(FLD_RF_IRQ_ALL);
+
+    /* Restore irq priorities */
+    restore_all_irq_priorities();
+    irq_lock();
+    reg_irq_src0 = 0;
+    reg_irq_src1 = 0;
+    core_interrupt_disable();
+
+    /* Same chainload pattern MCUboot uses: lock interrupts and enter the
+     * image's first instruction (a compressed jump to its startup code).
+     */
+    clock_set_all_clock_to_default();
+    wd_32k_feed();
+    ((void (*)(void))boot_app)();
+    CODE_UNREACHABLE;
+}
+
+static void SwitchToZigbeeImage(void)
+{
+    int rc;
+    CHIP_ERROR err;
+    uintptr_t app_start_addr;
+
+    // Disable openthread
+    err = chip::DeviceLayer::ThreadStackMgr().SetThreadEnabled(false);
+    if (err != CHIP_NO_ERROR)
+    {
+        ChipLogError(DeviceLayer,
+            "SetThreadEnabled(false) fail: %" CHIP_ERROR_FORMAT, err.Format());
+    }
+    // Erase the necessary matter commissioning data
+    rc = flash_erase(matter_nvs_dev, MATTER_NVS_PARTITION_OFFSET, MATTER_NVS_PARTITION_SIZE);
+    if (rc != 0)
+    {
+        ChipLogError(DeviceLayer, "Erase Matter NVS fail: %d", rc);
+    }
+
+    app_start_addr = DT_FIXED_PARTITION_ADDR(DT_NODELABEL(slot0_zb_partition));
+    if (app_start_addr == 0)
+    {
+        ChipLogError(DeviceLayer, "Invalid address 0x%lx", (unsigned long) app_start_addr);
+        return;
+    }
+    JumpWorkHandler(app_start_addr);
+}
+#endif /* CONFIG_CHIP_XIP_JUMP_ACTION */
 
 #if CONFIG_DUAL_MODE == CONFIG_ACTION_DUAL_MODE || CONFIG_DUAL_MODE == CONFIG_AUTO_SWITCH_DUAL_MODE
 
@@ -289,12 +373,16 @@ void dual_mode_auto_switch(int32_t op)
         flash_write(flash_para_dev, DUAL_MODE_PARTITION_OFFSET, &boot_flag, sizeof(boot_flag));
     }
 
-    // need to reboot ,switch to bootloader
+    // Switch to zigbee
     if (op == OPCODE_SWITCH_ZIGBEE)
     {
+#if CONFIG_CHIP_XIP_JUMP_ACTION
+        SwitchToZigbeeImage();
+#else
         // clear matter nvs for unclean info in matter nvs
         flash_erase(matter_nvs_dev, MATTER_NVS_PARTITION_OFFSET, MATTER_NVS_PARTITION_SIZE);
         sys_reboot(SYS_REBOOT_WARM);
+#endif /* CONFIG_CHIP_XIP_JUMP_ACTION */
     }
 }
 #endif /* CONFIG_DUAL_MODE */
@@ -469,21 +557,31 @@ void AppTaskCommon::PowerOnFactoryReset(void)
 #endif /* CONFIG_CHIP_ENABLE_POWER_ON_FACTORY_RESET */
 
 #if CONFIG_DUAL_MODE == CONFIG_AUTO_SWITCH_DUAL_MODE
-void AppTaskCommon::DnssTimerTimeoutCallback(k_timer * timer)
+static void DoDnssTimeoutWork(struct k_work * work)
 {
-    if (!timer)
-    {
-        return;
-    }
     /*
      * If Dnss initialization takes longer than 60 seconds,
      * the device will reboot and revert to Zigbee mode.
      */
     if (sBoot_zb)
     {
-        printk("Matter: DnssTimer expired. Rebooting...\n");
+        printk("Matter: DnssTimer expired.\n");
         dual_mode_auto_switch(OPCODE_SWITCH_ZIGBEE);
     }
+}
+
+static k_work sDnssTimeoutWork = Z_WORK_INITIALIZER(DoDnssTimeoutWork);
+
+void AppTaskCommon::DnssTimerTimeoutCallback(k_timer * timer)
+{
+    if (!timer)
+    {
+        return;
+    }
+    /* The switch locks the Thread stack mutex and erases NVS, so it must run
+     * in thread context instead of the k_timer expiry ISR.
+     */
+    k_work_submit(&sDnssTimeoutWork);
 }
 #endif
 
@@ -512,6 +610,9 @@ static void PowerOnNetworkCheck(void)
     {
         return;
     }
+#if CONFIG_CHIP_XIP_JUMP_ACTION && (CONFIG_DUAL_MODE == CONFIG_AUTO_SWITCH_DUAL_MODE)
+    dual_mode_auto_switch(OPCODE_SWITCH_ZIGBEE);
+#endif /* CONFIG_CHIP_XIP_JUMP_ACTION && auto-switch mode */
     k_work_schedule(&sDelayedFactoryResetWork, K_SECONDS(2));
 }
 #endif
@@ -1309,7 +1410,7 @@ void AppTaskCommon::ChipEventHandler(const ChipDeviceEvent * event, intptr_t /* 
         if (sBoot_zb)
         {
             dual_mode_auto_switch(OPCODE_SWITCH_ZIGBEE);
-            printk("FailSafeTimer expired; Matter commissioning failed. Rebooting to Zigbee mode...\n");
+            printk("FailSafeTimer expired; Matter commissioning failed. Jump to Zigbee\n");
         }
         else
 #endif
