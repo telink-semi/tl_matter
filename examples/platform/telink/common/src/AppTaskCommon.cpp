@@ -216,6 +216,7 @@ static void JumpWorkHandler(uintptr_t target_addr)
 
 static void SwitchToZigbeeImage(void)
 {
+    int rc;
     CHIP_ERROR err;
     uintptr_t app_start_addr;
 
@@ -227,10 +228,10 @@ static void SwitchToZigbeeImage(void)
             "SetThreadEnabled(false) fail: %" CHIP_ERROR_FORMAT, err.Format());
     }
     // Erase the necessary matter commissioning data
-    err = flash_erase(matter_nvs_dev, MATTER_NVS_PARTITION_OFFSET, MATTER_NVS_PARTITION_SIZE);
-    if (err != CHIP_NO_ERROR)
+    rc = flash_erase(matter_nvs_dev, MATTER_NVS_PARTITION_OFFSET, MATTER_NVS_PARTITION_SIZE);
+    if (rc != 0)
     {
-        ChipLogError(DeviceLayer, "Erase Matter NVS fail: %" CHIP_ERROR_FORMAT, err.Format());
+        ChipLogError(DeviceLayer, "Erase Matter NVS fail: %d", rc);
     }
 
     app_start_addr = DT_FIXED_PARTITION_ADDR(DT_NODELABEL(slot0_zb_partition));
@@ -609,9 +610,9 @@ static void PowerOnNetworkCheck(void)
     {
         return;
     }
-#if CONFIG_CHIP_XIP_JUMP_ACTION
+#if CONFIG_CHIP_XIP_JUMP_ACTION && (CONFIG_DUAL_MODE == CONFIG_AUTO_SWITCH_DUAL_MODE)
     dual_mode_auto_switch(OPCODE_SWITCH_ZIGBEE);
-#endif /* CONFIG_CHIP_XIP_JUMP_ACTION */
+#endif /* CONFIG_CHIP_XIP_JUMP_ACTION && auto-switch mode */
     k_work_schedule(&sDelayedFactoryResetWork, K_SECONDS(2));
 }
 #endif
