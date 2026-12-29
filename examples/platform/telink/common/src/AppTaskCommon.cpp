@@ -553,12 +553,8 @@ void AppTaskCommon::PowerOnFactoryReset(void)
 #endif /* CONFIG_CHIP_ENABLE_POWER_ON_FACTORY_RESET */
 
 #if CONFIG_DUAL_MODE == CONFIG_AUTO_SWITCH_DUAL_MODE
-void AppTaskCommon::DnssTimerTimeoutCallback(k_timer * timer)
+static void DoDnssTimeoutWork(struct k_work * work)
 {
-    if (!timer)
-    {
-        return;
-    }
     /*
      * If Dnss initialization takes longer than 60 seconds,
      * the device will reboot and revert to Zigbee mode.
@@ -568,6 +564,20 @@ void AppTaskCommon::DnssTimerTimeoutCallback(k_timer * timer)
         printk("Matter: DnssTimer expired.\n");
         dual_mode_auto_switch(OPCODE_SWITCH_ZIGBEE);
     }
+}
+
+static k_work sDnssTimeoutWork = Z_WORK_INITIALIZER(DoDnssTimeoutWork);
+
+void AppTaskCommon::DnssTimerTimeoutCallback(k_timer * timer)
+{
+    if (!timer)
+    {
+        return;
+    }
+    /* The switch locks the Thread stack mutex and erases NVS, so it must run
+     * in thread context instead of the k_timer expiry ISR.
+     */
+    k_work_submit(&sDnssTimeoutWork);
 }
 #endif
 
